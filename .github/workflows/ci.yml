@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - feature/gemini-embeddings-free-render
+      - feature/bff-rate-limits
   pull_request:
     branches:
       - main
       - feature/gemini-embeddings-free-render
+      - feature/bff-rate-limits
   workflow_dispatch:
 
 permissions:

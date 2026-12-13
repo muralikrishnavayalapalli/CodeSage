@@ -3,9 +3,11 @@ name: CI
 on:
   push:
     branches:
-      - fix/gemini-docker-repo-map
+      - main
+      - feature/gemini-embeddings-free-render
   pull_request:
     branches:
+      - main
       - feature/gemini-embeddings-free-render
   workflow_dispatch:
 

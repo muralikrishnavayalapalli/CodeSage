@@ -212,7 +212,7 @@ Current safeguards include:
 - Separate feature gates for the BFF and ingestion.
 - Shared Upstash Redis rate limits on public chat and ingestion BFF routes; the limiter fails closed in production when Redis or a verified Vercel client IP is unavailable.
 
-The API process does not execute ingestion or load local embedding models at startup. It persists the full request in PostgreSQL and returns `202`. A separately deployed `python -m app.worker` process atomically claims jobs, renews leases, records progress, and retries expired or failed work within a bounded attempt budget. PostgreSQL serializes short claim transactions and prevents concurrent jobs for the same repository. SQLite is for single-machine local development only. Delivery is at-least-once, so ingestion must tolerate retries. Configure separate edge rate limits for chat and ingestion before public launch.
+The API process does not execute ingestion or load local embedding models at startup. It persists the full request in PostgreSQL and returns `202`. A separately deployed `python -m app.worker` process atomically claims jobs, renews leases, records progress, and retries expired or failed work within a bounded attempt budget. PostgreSQL serializes short claim transactions and prevents concurrent jobs for the same repository. SQLite is for single-machine local development only. Delivery is at-least-once, so ingestion must tolerate retries. The Next.js BFF applies shared Upstash rate limits to chat and ingestion; configure Vercel Firewall rules as an additional edge layer before public launch.
 
 ### Production launch checklist
 

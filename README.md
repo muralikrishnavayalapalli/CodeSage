@@ -30,6 +30,16 @@ The assistant retrieves code chunks and repository-level structural context befo
 
 **Product scope:** public GitHub repositories, with no mandatory visitor account or login for the core experience. A global repository catalogue, private repositories, user workspaces, and RBAC are intentionally out of scope for the current version.
 
+## Live deployments
+
+| Component | Live URL |
+|---|---|
+| Frontend (Vercel) | https://codesage-web.vercel.app |
+| Backend API (Render) | https://codesage-api-vrbv.onrender.com |
+| Backend readiness | https://codesage-api-vrbv.onrender.com/health/ready |
+
+The frontend is the public application. The backend API is accessed by the frontend's server-side proxy; its readiness endpoint reports the health of the API's PostgreSQL and Qdrant connections. API operations other than the health endpoints require the server-side `X-API-Key`.
+
 ## Architecture
 
 <p align="center">

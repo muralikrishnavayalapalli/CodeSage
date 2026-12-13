@@ -210,22 +210,23 @@ Current safeguards include:
 - Atomic job claims, per-repository concurrency protection, worker leases, heartbeats, bounded retries, and expired-lease recovery.
 - A server-side BFF that does not forward backend error bodies or expose the service key.
 - Separate feature gates for the BFF and ingestion.
+- Shared Upstash Redis rate limits on public chat and ingestion BFF routes; the limiter fails closed in production when Redis or a verified Vercel client IP is unavailable.
 
 The API process does not execute ingestion or load local embedding models at startup. It persists the full request in PostgreSQL and returns `202`. A separately deployed `python -m app.worker` process atomically claims jobs, renews leases, records progress, and retries expired or failed work within a bounded attempt budget. PostgreSQL serializes short claim transactions and prevents concurrent jobs for the same repository. SQLite is for single-machine local development only. Delivery is at-least-once, so ingestion must tolerate retries. Configure separate edge rate limits for chat and ingestion before public launch.
 
 ### Production launch checklist
 
 - [x] Pin the Qdrant container version used by both local and production Compose files (`qdrant/qdrant:v1.20.3`).
-- [ ] Configure edge-level rate limits on the public Next.js BFF routes for chat and ingestion. Apply separate policies so expensive ingestion requests cannot exhaust chat capacity; choose thresholds based on expected traffic and provider quotas.
+- [ ] Configure Vercel Firewall rate limits as an additional edge layer for chat and ingestion. The application-level shared Upstash limiter is implemented separately; edge rules still need to be configured and tested in the Vercel dashboard.
 - [ ] Protect the FastAPI service with the server-to-server API key. On the selected free Vercel + Render topology, the BFF uses public HTTPS; private networking is not available.
 - [ ] Keep Qdrant's REST and gRPC ports private; do not publish them to the public internet.
 - [ ] Keep `CODESAGE_API_KEY` in server-only environment configuration. Never use a `NEXT_PUBLIC_` variable for it.
 - [ ] Keep `CODESAGE_BFF_ENABLED` and `CODESAGE_ENABLE_INGESTION` disabled until the private backend path and edge rate limits have been tested.
-- [ ] Verify the deployment platform's forwarded client-IP behavior before configuring IP-based rate limits. Do not trust arbitrary client-supplied forwarding headers.
+- [x] Verify Vercel's documented `X-Forwarded-For` behavior: Vercel overwrites it with the connecting client IP. The application limiter rejects missing, malformed, or multi-value headers; re-verify if the frontend is moved behind another proxy.
 - [x] Use the PostgreSQL-backed worker queue for multi-process ingestion; deploy a separate worker, configure worker concurrency, and monitor queue depth and expired leases.
 - [ ] Run a deployment smoke test: health/readiness, repository ingestion, ingestion status polling, chat, and expected 429 behavior under a controlled rate-limit test.
 
-The repository does not prescribe a specific edge provider. Implement the rate-limit policies in the selected hosting platform or trusted reverse proxy, then record the actual policy and thresholds in the deployment runbook.
+Application-level shared limits use Upstash Redis (default: chat 10 requests/minute per IP; ingestion 2 requests/hour per IP). Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as Vercel server-only environment variables. The fixed-window counters are atomic Redis Lua operations and fail closed in production. Add Vercel Firewall rules as a second edge layer; those dashboard rules are not configured by this repository.
 
 ### Ingestion persistence status
 
@@ -259,8 +260,9 @@ This is a demo-first topology, not a claim of private Vercel-to-Render networkin
 1. Validate the Vercel build and preview deployment for the existing `web/` Next.js application.
 2. Configure managed PostgreSQL and `DATABASE_URL` for durable job records. Remote source clones are temporary. Deploy a separate Render Background Worker running `python -m app.worker`, sharing the database and Qdrant configuration with the web service.
 3. Create a Qdrant Cloud cluster and configure its endpoint, API key, and TLS settings as server-side Render environment variables.
-4. Configure Vercel's server-only `CODESAGE_API_BASE_URL` and `CODESAGE_API_KEY`; keep BFF and ingestion gates disabled until backend authentication, storage, and rate limits are verified.
-5. Run deployment smoke tests for health/readiness, ingestion, status polling, chat, and rate-limit responses.
+4. Configure Vercel's server-only `CODESAGE_API_BASE_URL`, `CODESAGE_API_KEY`, `UPSTASH_REDIS_REST_URL`, and `UPSTASH_REDIS_REST_TOKEN`. Keep BFF and ingestion gates disabled until backend authentication and rate limiting are verified.
+5. Configure Vercel Firewall rules for chat and ingestion as an additional edge layer.
+6. Run deployment smoke tests for health/readiness, ingestion, status polling, chat, and expected 429 responses.
 
 The root Dockerfile is shared by the FastAPI web service and ingestion worker; override the command with `python -m app.worker` for the worker. `docker-compose.prod.yml` runs PostgreSQL, Qdrant, FastAPI, and the separate worker. Set `POSTGRES_PASSWORD` and `CODESAGE_API_KEY` before starting it. Verify Render Background Worker availability and pricing for the selected plan; do not assume it is free. It is not the Vercel/Render/Qdrant Cloud deployment mechanism. Do not expose Qdrant ports publicly.
 

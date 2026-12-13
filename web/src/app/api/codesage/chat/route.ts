@@ -4,6 +4,10 @@ import {
   isBffEnabled,
 } from "@/lib/server/codesage-api";
 import {
+  chatRateLimitPolicy,
+  enforceRateLimit,
+} from "@/lib/server/rate-limit";
+import {
   chatRequestSchema,
   parseJsonRequest,
 } from "@/lib/server/request-schemas";
@@ -14,6 +18,12 @@ export async function POST(request: Request): Promise<Response> {
   if (!isBffEnabled()) {
     return bffDisabledResponse();
   }
+
+  const rateLimitResponse = await enforceRateLimit(
+    request,
+    chatRateLimitPolicy(),
+  );
+  if (rateLimitResponse) return rateLimitResponse;
 
   const parsed = await parseJsonRequest(request, chatRequestSchema);
   if (!parsed.success) {

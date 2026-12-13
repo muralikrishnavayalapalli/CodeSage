@@ -15,8 +15,11 @@ class Settings(BaseSettings):
     qdrant_port: int = 6333
     qdrant_api_key: str = ""   # only needed for Qdrant Cloud
     qdrant_https: bool = False  # set true for Qdrant Cloud / TLS endpoints
-    embed_model: str = "jinaai/jina-embeddings-v2-base-code"
-    collection_name: str = "codebase_chunks"
+    embed_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 768
+    embedding_batch_size: int = 32
+    max_concurrent_ingest_jobs: int = 2
+    collection_name: str = "codesage_gemini_768"
     groq_model: str = "openai/gpt-oss-120b"
     groq_fast_model: str = "openai/gpt-oss-20b"
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
@@ -35,6 +38,12 @@ class Settings(BaseSettings):
             raise ValueError("chunk_overlap_tokens must be smaller than chunk_target_tokens")
         if self.context_max_tokens <= 0:
             raise ValueError("context_max_tokens must be positive")
+        if self.embedding_dimensions <= 0:
+            raise ValueError("embedding_dimensions must be positive")
+        if self.embedding_batch_size <= 0:
+            raise ValueError("embedding_batch_size must be positive")
+        if self.max_concurrent_ingest_jobs <= 0:
+            raise ValueError("max_concurrent_ingest_jobs must be positive")
         return self
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

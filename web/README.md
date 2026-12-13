@@ -27,7 +27,7 @@ The example environment keeps both gates disabled for safe local setup. For a pu
 - The API accepts HTTPS GitHub repository URLs only.
 - The backend API key remains server-side and is not a visitor credential.
 
-The ingestion semaphore is process-local and assumes the current single-worker backend deployment. If the backend is scaled to multiple workers or instances, enforce a shared queue/concurrency limit and rate limits at the edge. Configure edge rate limits for chat and ingestion before opening the service to the public; in-process limits alone are not a distributed abuse-control system.
+The ingestion semaphore is process-local and assumes the current single-worker backend deployment. If the backend is scaled to multiple workers or instances, enforce a shared queue/concurrency limit. The BFF applies shared, atomic Upstash Redis fixed-window limits by client IP: chat defaults to 10 requests per minute and ingestion to 2 requests per hour. Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as server-only Vercel variables. In production, missing Redis credentials, Redis failures, or an unavailable/invalid Vercel client IP fail closed with HTTP 503. Vercel overwrites `X-Forwarded-For` with the connecting client IP; re-verify this trust boundary if the app moves behind another proxy. Add Vercel Firewall rules as a separate edge layer.
 
 ## Commands
 

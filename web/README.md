@@ -15,7 +15,8 @@ The FastAPI API key is an internal service-to-service credential, not a user log
 3. Set `CODESAGE_API_KEY` to the same server-side key configured on FastAPI.
 4. Set `CODESAGE_BFF_ENABLED=true` to enable the frontend proxy.
 5. Set `CODESAGE_ENABLE_INGESTION=true` when public-repository ingestion is enabled.
-6. Start the frontend with `npm run dev`.
+6. For production, configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. Local development can run without them when `NODE_ENV` is not `production`.
+7. Start the frontend with `npm run dev`.
 
 The example environment keeps both gates disabled for safe local setup. For a public deployment, enable the BFF and ingestion only after the backend is private and the frontend/edge deployment has request-rate limits configured.
 

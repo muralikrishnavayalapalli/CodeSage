@@ -17,9 +17,9 @@ def build_directory_tree(repo_path:str, max_depth:int = 5) -> str:
         """
         if depth>=max_depth:
             return
-        entries = sorted([p for p in path.iterdir() if p not in IGNORE_DIRS and not p.name.startswith(".") and not p.is_symlink()] , key=lambda p: (p.is_file(), p.name))
+        entries = sorted([p for p in path.iterdir() if p.name not in IGNORE_DIRS and not p.name.startswith(".") and not p.is_symlink()] , key=lambda p: (p.is_file(), p.name))
         for entry in entries:
-            lines.append(f"{prefix}{entry.name}/")
+            lines.append(f"{prefix}{entry.name}{'/' if entry.is_dir() else ''}")
             if entry.is_dir():
                 walk(entry, prefix + "  ", depth + 1)
     walk(root)

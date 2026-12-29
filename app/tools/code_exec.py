@@ -1,3 +1,8 @@
+"""EXPERIMENT, NOT USED: the agent never runs code, and nothing imports this file.
+
+Before connecting it, review it again: text from a repository is untrusted and
+must never start a tool by itself.
+"""
 import subprocess
 import tempfile
 import os 

@@ -22,11 +22,11 @@ The example environment keeps both gates disabled for safe local setup. For a pu
 ## Public-service safeguards
 
 - FastAPI bounds chat question length, history size, message length, and repository URL length.
-- Async ingestion has a configurable process-local concurrency cap via `MAX_CONCURRENT_INGEST_JOBS` (default: 2).
+- Ingestion runs in a separate worker. The job queue in the database allows one running job per repository.
 - The API accepts HTTPS GitHub repository URLs only.
 - The backend API key remains server-side and is not a visitor credential.
 
-The ingestion semaphore is process-local and assumes the current single-worker backend deployment. If the backend is scaled to multiple workers or instances, enforce a shared queue/concurrency limit and rate limits at the edge. Configure edge rate limits for chat and ingestion before opening the service to the public; in-process limits alone are not a distributed abuse-control system.
+The number of workers decides how many repositories are indexed at the same time. Neither the queue nor the API limits how many requests one visitor sends. Configure edge rate limits for chat and ingestion before opening the service to the public.
 
 ## Commands
 

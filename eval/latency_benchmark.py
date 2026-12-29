@@ -206,8 +206,8 @@ def build_report(
         "of samples is effectively the maximum, not a statistical percentile."
     )
     lines.append(
-        "- `retrieve_kb` excludes model initialization: the backend warms the "
-        "embedding models in its FastAPI `lifespan` hook at startup."
+        "- `retrieve_kb` includes the Gemini request for the question and the "
+        "Qdrant search. No local embedding model is loaded."
     )
     lines.append("")
     return "\n".join(lines)
@@ -251,9 +251,8 @@ def main(argv: list[str] | None = None) -> int:
     latency = fetch_metrics(base_url)
 
     notes = [
-        "Embedding models are loaded in the FastAPI `lifespan` hook at startup, so "
-        "model initialization is outside the request timers. This script does not "
-        "restart the backend itself, so it cannot prove the server was freshly "
+        "Embeddings come from the Gemini API, so there is no model to load. This "
+        "script does not restart the backend itself, so it cannot prove the server was freshly "
         "started for this run.",
         f"{len(all_results)} request(s) in this run. The per-stage sample counts above reflect only "
         "this run, because `/metrics/reset` was called first.",

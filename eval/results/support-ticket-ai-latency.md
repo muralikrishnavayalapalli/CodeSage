@@ -1,5 +1,7 @@
 # Latency Benchmark - `support-ticket-ai`
 
+> **Old result.** Measured in October 2026 with local embedding models and score-based grading. Today CodeSage uses Gemini embeddings, and the model grades every search result. Do not quote these numbers for the current version.
+
 - **Generated:** 2026-10-22T18:52:19+00:00
 - **Backend:** `http://localhost:8010`
 - **Requests:** 12

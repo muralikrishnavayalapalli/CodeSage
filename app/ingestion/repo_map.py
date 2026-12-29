@@ -1,8 +1,7 @@
 # it maintains shape of whole project.
 from pathlib import Path
 
-
-IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
+from app.ingestion.repo_files import IGNORE_DIRS, iter_repo_files
 
 def build_directory_tree(repo_path:str, max_depth:int = 5) -> str:
     """
@@ -18,7 +17,7 @@ def build_directory_tree(repo_path:str, max_depth:int = 5) -> str:
         """
         if depth>=max_depth:
             return
-        entries = sorted([p for p in path.iterdir() if p not in IGNORE_DIRS and not p.name.startswith(".")] , key=lambda p: (p.is_file(), p.name))
+        entries = sorted([p for p in path.iterdir() if p not in IGNORE_DIRS and not p.name.startswith(".") and not p.is_symlink()] , key=lambda p: (p.is_file(), p.name))
         for entry in entries:
             lines.append(f"{prefix}{entry.name}/")
             if entry.is_dir():
@@ -30,13 +29,14 @@ def find_key_files(repo_path:str) -> dict:
     """
     Find key files in the repository, such as README.md, LICENSE, and setup.py.
     """
-    root = Path(repo_path)
+    files = list(iter_repo_files(repo_path))
     key_names = ["README.md", "README.rst", "package.json", "requirements.txt", "pyproject.toml"]
     found_files = {}
     for name in key_names:
-        matches = list(root.rglob(name))
+        matches = [path for path in files if path.name == name]
         if matches:
-            found_files[name] = str(matches[0].read_text(errors="ignore")[:800])  # 800 chars each keeps the REPO_MAP chunk (~1.2k tokens) small enough for free-tier LLM token-per-minute limits
+            nearest = min(matches, key=lambda path: len(path.parts))  # the one closest to the root
+            found_files[name] = str(nearest.read_text(encoding="utf-8", errors="ignore")[:800])  # 800 chars each keeps the REPO_MAP chunk (~1.2k tokens) small enough for free-tier LLM token-per-minute limits
     return found_files
 
 

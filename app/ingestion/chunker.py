@@ -13,6 +13,7 @@ sys.path.insert(
     0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 )
 from app.config import settings
+from app.ingestion.repo_files import iter_repo_files
 
 PY_LANGUAGE = Language(tspython.language())
 JS_LANGUAGE = Language(tsjs.language())
@@ -43,8 +44,6 @@ IMPORT_NODE_TYPES = {
     "javascript": {"import_statement"},
     "java": {"import_declaration"},
 }
-
-IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
 
 TokenCounter = Callable[[str], int]
 
@@ -875,11 +874,7 @@ def chunk_repo(
     overlap_tokens: int | None = None,
 ) -> list[CodeChunk]:
     all_chunks = []
-    for path in Path(repo_path).rglob("*"):
-        if not path.is_file():
-            continue
-        if any(part in IGNORE_DIRS for part in path.parts):
-            continue
+    for path in iter_repo_files(repo_path):
         if path.suffix in (".py", ".js", ".ts", ".jsx", ".tsx", ".java", ".md"):
             try:
                 all_chunks.extend(

@@ -73,6 +73,12 @@ def _traced_llm(provider: str, default_model: str):
     )
 
 
+def _describe(error: requests.HTTPError) -> str:
+    """Text for the log: the status only, never the URL or the response body."""
+    status = getattr(error.response, "status_code", None)
+    return f"HTTP {status}" if status else type(error).__name__
+
+
 class LLMClient:
     def __init__(self):
         self.groq_url = "https://api.groq.com/openai/v1/chat/completions"
@@ -123,7 +129,9 @@ class LLMClient:
         """Raw Gemini generateContent payload (the traced unit of work)."""
         prompt = "\n".join(m["content"] for m in messages)
         resp = requests.post(
-            f"{self.gemini_url}?key={settings.gemini_api_key}",
+            self.gemini_url,
+            # In a header, not in the URL: error messages and logs contain the URL.
+            headers={"x-goog-api-key": settings.gemini_api_key},
             json={"contents": [{"parts": [{"text": prompt}]}]},
             timeout=30,
         )
@@ -145,7 +153,7 @@ class LLMClient:
                 time.sleep(1)
                 continue
             except requests.HTTPError as e:
-                print(f"[llm_client] {name} failed: {e}, falling back...")
+                print(f"[llm_client] {name} failed: {_describe(e)}, falling back...")
                 continue
         # Every provider failed. If the last failure was a rate limit (not an
         # auth error), the quota window typically resets within a minute —
@@ -159,7 +167,7 @@ class LLMClient:
             except RateLimitError:
                 print(f"[llm_client] {name} still rate-limited after backoff, giving up")
             except requests.HTTPError as e:
-                print(f"[llm_client] {name} failed: {e}, giving up")
+                print(f"[llm_client] {name} failed: {_describe(e)}, giving up")
         raise RuntimeError("All LLM providers failed or rate-limited")
 
 

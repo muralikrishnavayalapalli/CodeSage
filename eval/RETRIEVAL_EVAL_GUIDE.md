@@ -9,6 +9,7 @@ existing latency benchmark and LangSmith answer-quality experiment.
 - `dataset.jsonl`: versioned, labelled benchmark examples.
 - `retrieval_metrics.py`: deterministic Recall@K, Precision@K, and MRR.
 - `prepare_repos.py`: indexes the repositories at their pinned commits.
+- `report.py`: writes the result as a readable Markdown file.
 - `retrieval_benchmark.py`: runs the existing LangGraph and scores its
   returned `kb_results`.
 - `tests/test_retrieval_metrics.py`: offline unit tests for metric behavior.
@@ -56,6 +57,14 @@ Remove-Item Env:COLLECTION_NAME            # back to the normal collection
   each answer. The run waits 15 seconds between questions; change it with `--pause`.
 - The run includes the router, the query rewrite and the grader. It stops after the
   grade, or after the answer with `--answers`. It does not change production code.
+
+## Read the result
+
+Each run saves two files: `all.json` for programs and `all.md` for people. The
+Markdown file shows the pass rate of each project, a table with all questions, and
+for each question the expected answer, the model answer and the reason of a fail.
+Use `--answers` to see model answers. The program does not judge if their text is
+true, so compare them with the expected answer.
 
 ## Metric definitions
 

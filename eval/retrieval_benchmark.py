@@ -25,6 +25,7 @@ from app.agent.graph import agent_graph
 from app.agent.nodes import KB_TOP_K
 from app.config import settings
 from app.ingestion.embed_store import _get_manifest_point
+from eval.report import render_report, verdict
 from eval.retrieval_metrics import evaluate_example_retrieval
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -124,6 +125,7 @@ def summarize(rows: list[dict[str, Any]], ks: tuple[int, ...]) -> dict[str, Any]
     summary: dict[str, Any] = {
         "examples": len(rows),
         "errors": len(rows) - len(done),
+        "passed": sum(verdict(row) == "Pass" for row in done),
         "route_accuracy": sum(row["route_correct"] for row in done) / len(done) if done else 0.0,
         "kb_examples": len(kb_rows),
         "right_code_found": len(found),
@@ -195,6 +197,8 @@ def run_benchmark(
             "kb_grade": output.get("kb_grade"),
             "error": error,
             "answerable": example.get("answerable"),
+            "expected_items": example["relevant_items"],
+            "expected_answer": example.get("required_answer_points") or [],
             "retrieved_count": len(retrieved),
             "retrieved_items": [
                 {
@@ -239,7 +243,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate CodeSage labelled retrieval quality.")
     parser.add_argument("--repo", default=None, help="Only this repository, as owner/name.")
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
-    parser.add_argument("--out", type=Path, default=None, help="Optional JSON report path.")
+    parser.add_argument("--out", type=Path, default=None, help="JSON report path. A readable .md file is saved next to it.")
     parser.add_argument("--pause", type=float, default=15, help="Seconds between two questions.")
     parser.add_argument("--answers", action="store_true", help="Also write answers and check their sources.")
     args = parser.parse_args()
@@ -251,7 +255,9 @@ def main() -> None:
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(rendered + "\n", encoding="utf-8")
-        print(f"\nSaved report: {args.out}")
+        readable = args.out.with_suffix(".md")
+        readable.write_text(render_report(report), encoding="utf-8")
+        print(f"\nSaved report: {args.out}\nEasy to read:  {readable}")
     print("\n=== Retrieval Evaluation Summary ===")
     print(json.dumps(report["summary"], indent=2))
     for name, part in report["per_repository"].items():

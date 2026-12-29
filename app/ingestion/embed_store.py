@@ -1,3 +1,4 @@
+import re
 import os
 import time
 import uuid
@@ -616,6 +617,30 @@ def ingest_repo(
 # Search (Dense + Sparse RRF)
 # ---------------------------------------------------------------------------
 
+SEARCH_CANDIDATES = 20
+_SUPPORTING_FILE = re.compile(
+    r"(^|/)(tests?|__tests__|spec)/|(^|/)(test_[^/]*|conftest)\.py$|_test\.[a-z]+$"
+    r"|\.(test|spec)\.[a-z]+$|Tests?\.java$|\.md$"
+)
+_ABOUT_SUPPORTING_FILES = re.compile(r"\b(tests?|tested|testing|readme|docs?|documentation|install\w*|setup)\b", re.IGNORECASE)
+
+
+def _is_supporting_file(path: str) -> bool:
+    """Tests and Markdown files. They describe the code, but they are not the code."""
+    return bool(_SUPPORTING_FILE.search(path.replace("\\", "/")))
+
+
+def _source_first(hits: list[dict], query: str, top_k: int) -> list[dict]:
+    """Keep the order, but give tests and documents together only one place."""
+    if _ABOUT_SUPPORTING_FILES.search(query):
+        return hits[:top_k]
+    supporting = [hit for hit in hits if _is_supporting_file(hit["file_path"])]
+    extra = supporting[1:]
+    chosen = [hit for hit in hits if hit not in extra][:top_k]
+    chosen += extra[: top_k - len(chosen)]
+    return [hit for hit in hits if hit in chosen]
+
+
 def search(
     query: str,
     repo_name: str,
@@ -652,17 +677,18 @@ def search(
         must_not=[FieldCondition(key="file_path", match=MatchValue(value="REPO_MAP"))],
     )
 
+    candidates = max(top_k * 2, SEARCH_CANDIDATES)
     response = client.query_points(
         collection_name=collection,
         prefetch=[
-            Prefetch(query=dense_vec, using="dense", filter=repo_filter, limit=top_k * 2),
-            Prefetch(query=sparse_vec, using="sparse", filter=repo_filter, limit=top_k * 2),
+            Prefetch(query=dense_vec, using="dense", filter=repo_filter, limit=candidates),
+            Prefetch(query=sparse_vec, using="sparse", filter=repo_filter, limit=candidates),
         ],
         query=FusionQuery(fusion=Fusion.RRF),
-        limit=top_k,
+        limit=candidates,
     )
 
-    return [
+    hits = [
         {
             "score": r.score,
             "file_path": r.payload["file_path"],
@@ -675,6 +701,7 @@ def search(
         }
         for r in response.points
     ]
+    return _source_first(hits, query, top_k)
 
 
 # ---------------------------------------------------------------------------

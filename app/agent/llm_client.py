@@ -18,8 +18,6 @@ class RateLimitError(Exception):
 
 RATE_LIMIT_RETRY_BACKOFF = 25  # seconds; free-tier TPM windows reset within 60s
 
-GEMINI_CHAT_MODEL = "gemini-1.5-flash"  # the Gemini REST URL embeds the model name
-
 
 # ----------------------------------------------------------------------
 # LangSmith tracing of the provider calls
@@ -73,14 +71,17 @@ def _traced_llm(provider: str, default_model: str):
     )
 
 
+def _describe(error: requests.RequestException) -> str:
+    """Text for the log: the status only, never the URL or the response body."""
+    status = getattr(error.response, "status_code", None)
+    return f"HTTP {status}" if status else type(error).__name__
+
+
 class LLMClient:
     def __init__(self):
         self.groq_url = "https://api.groq.com/openai/v1/chat/completions"
         self.openrouter_url = "https://openrouter.ai/api/v1/chat/completions"
-        self.gemini_url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{GEMINI_CHAT_MODEL}:generateContent"
-        )
+        self.gemini_url = "https://generativelanguage.googleapis.com/v1beta/models"
 
     @_traced_llm("groq", settings.groq_model)
     def _invoke_groq(self, messages: list, temperature: float, model: str | None = None) -> dict:
@@ -118,12 +119,14 @@ class LLMClient:
     def _call_openrouter(self, messages: list, temperature: float, model: str | None = None) -> str:
         return self._invoke_openrouter(messages, temperature, model=model)["choices"][0]["message"]["content"]
 
-    @_traced_llm("gemini", GEMINI_CHAT_MODEL)
+    @_traced_llm("gemini", settings.gemini_chat_model)
     def _invoke_gemini(self, messages: list, temperature: float, model: str | None = None) -> dict:
         """Raw Gemini generateContent payload (the traced unit of work)."""
         prompt = "\n".join(m["content"] for m in messages)
         resp = requests.post(
-            f"{self.gemini_url}?key={settings.gemini_api_key}",
+            f"{self.gemini_url}/{model or settings.gemini_chat_model}:generateContent",
+            # In a header, not in the URL: error messages and logs contain the URL.
+            headers={"x-goog-api-key": settings.gemini_api_key},
             json={"contents": [{"parts": [{"text": prompt}]}]},
             timeout=30,
         )
@@ -135,31 +138,41 @@ class LLMClient:
         return payload["candidates"][0]["content"]["parts"][0]["text"]
 
     def chat(self, messages: list, temperature: float = 0.2, model: str | None = None) -> str:
+        """Ask Groq, then OpenRouter, then Gemini.
+
+        `model` is a Groq model name. The other providers do not know it, so they
+        use their own model from the settings.
+        """
         last_rate_limited = None
-        for name, fn in [("groq", self._call_groq), ("openrouter", self._call_openrouter), ("gemini", self._call_gemini)]:
+        providers = [
+            ("groq", self._call_groq, model),
+            ("openrouter", self._call_openrouter, None),
+            ("gemini", self._call_gemini, None),
+        ]
+        for name, fn, provider_model in providers:
             try:
-                return fn(messages, temperature, model=model)
+                return fn(messages, temperature, model=provider_model)
             except RateLimitError:
-                last_rate_limited = (name, fn)
+                last_rate_limited = (name, fn, provider_model)
                 print(f"[llm_client] {name} rate-limited, falling back...")
                 time.sleep(1)
                 continue
-            except requests.HTTPError as e:
-                print(f"[llm_client] {name} failed: {e}, falling back...")
+            except requests.RequestException as e:  # HTTP errors, timeouts, lost connections
+                print(f"[llm_client] {name} failed: {_describe(e)}, falling back...")
                 continue
         # Every provider failed. If the last failure was a rate limit (not an
         # auth error), the quota window typically resets within a minute —
         # wait once and retry that provider before surfacing the failure.
         if last_rate_limited is not None:
-            name, fn = last_rate_limited
+            name, fn, provider_model = last_rate_limited
             print(f"[llm_client] all providers exhausted; retrying {name} once after {RATE_LIMIT_RETRY_BACKOFF}s backoff...")
             time.sleep(RATE_LIMIT_RETRY_BACKOFF)
             try:
-                return fn(messages, temperature, model=model)
+                return fn(messages, temperature, model=provider_model)
             except RateLimitError:
                 print(f"[llm_client] {name} still rate-limited after backoff, giving up")
-            except requests.HTTPError as e:
-                print(f"[llm_client] {name} failed: {e}, giving up")
+            except requests.RequestException as e:  # HTTP errors, timeouts, lost connections
+                print(f"[llm_client] {name} failed: {_describe(e)}, giving up")
         raise RuntimeError("All LLM providers failed or rate-limited")
 
 

@@ -24,18 +24,35 @@ def _count_tokens(text: str) -> int:
     # rough fallback: ~4 chars/token is the standard approximation for English/code
     return len(text) // 4
 
+TRUNCATED = "\n… [truncated]"
+MIN_USEFUL_TOKENS = 50
+
+def _truncate(text: str, max_tokens: int) -> str:
+    """Shorten text to max_tokens, including the mark that shows the cut."""
+    keep = max_tokens - _count_tokens(TRUNCATED) - 1
+    if _HAS_TIKTOKEN:
+        return _encoder.decode(_encoder.encode(text)[:keep]) + TRUNCATED
+    return text[:keep * 4] + TRUNCATED
+
 def build_context_text(kb_results: list[dict], max_tokens: int | None = None) -> str:
+    """Join the results into one text that fits the budget.
+
+    A block that is too large is shortened. With several results, one block gets
+    at most half of the budget, so that a large repository map leaves room for code.
+    """
     budget = max_tokens if max_tokens is not None else settings.context_max_tokens
+    block_limit = budget // 2 if len(kb_results) > 1 else budget
     parts = []
-    total_tokens = 0
+    remaining = budget
     for r in kb_results:
-        content = r.get("content", "")
-        chunk_text = f"{r['file_path']}:{r['start_line']}-{r['end_line']}\n{content}"
-        chunk_tokens = _count_tokens(chunk_text)
-        if total_tokens + chunk_tokens > budget:
-            break
-        parts.append(chunk_text)
-        total_tokens += chunk_tokens
+        limit = min(block_limit, remaining)
+        text = f"{r['file_path']}:{r['start_line']}-{r['end_line']}\n{r.get('content', '')}"
+        if _count_tokens(text) > limit:
+            if limit < MIN_USEFUL_TOKENS:
+                break
+            text = _truncate(text, limit)
+        parts.append(text)
+        remaining -= _count_tokens(text) + 1  # 1 for the empty line between blocks
     return "\n\n".join(parts)
 
 print(f"[context_budget] Using {'tiktoken' if _HAS_TIKTOKEN else 'char-based fallback'} for token counting")

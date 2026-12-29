@@ -18,6 +18,7 @@ duckduckgo-search==8.1.1
 tree-sitter==0.25.0
 tree-sitter-python==0.25.0
 tree-sitter-javascript==0.25.0
+tree-sitter-typescript==0.23.2
 tree-sitter-java==0.23.5
 pytest==9.1.1
 ipykernel==7.3.0

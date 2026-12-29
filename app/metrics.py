@@ -68,7 +68,6 @@ STAGE_ORDER = [
     "rewrite_query",
     "retrieve_kb",
     "grade_kb",
-    "grade_kb_fast",
     "grade_kb_llm",
     "web_search",
     "grade_web",

@@ -18,11 +18,11 @@ class Settings(BaseSettings):
     embed_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
     embedding_batch_size: int = 32
-    max_concurrent_ingest_jobs: int = 2
     collection_name: str = "codesage_gemini_768"
     groq_model: str = "openai/gpt-oss-120b"
     groq_fast_model: str = "openai/gpt-oss-20b"
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
+    gemini_chat_model: str = "gemini-3.5-flash-lite"  # last fallback for chat
     api_key: str = Field(default="", validation_alias="CODESAGE_API_KEY")
     chunk_target_tokens: int = 400
     chunk_overlap_tokens: int = 40
@@ -42,8 +42,6 @@ class Settings(BaseSettings):
             raise ValueError("embedding_dimensions must be positive")
         if self.embedding_batch_size <= 0:
             raise ValueError("embedding_batch_size must be positive")
-        if self.max_concurrent_ingest_jobs <= 0:
-            raise ValueError("max_concurrent_ingest_jobs must be positive")
         return self
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

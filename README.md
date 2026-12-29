@@ -59,9 +59,19 @@ Repository generations are staged before their manifest is published, so an inco
 
 ### Agent workflow
 
-<p align="center">
-  <img src="assets/Agent Decision and Self-Correction Flow.png" alt="CodeSage agent decision and self-correction workflow" width="100%">
-</p>
+```mermaid
+flowchart TD
+    Q[Question] --> R{Router}
+    R -- kb --> W[Rewrite the question] --> S["Search Qdrant: 3 chunks,<br>plus the repository map for project questions"] --> G{"Model grades<br>the evidence"}
+    G -- good --> A[Answer with file paths and lines]
+    G -- weak --> F[Say that the evidence is missing]
+    R -- web --> WS[Web search] --> GW{"Model grades<br>the results"}
+    GW -- good --> WA[Answer with links]
+    GW -- weak --> F
+    R -- direct --> D[General programming answer]
+```
+
+There is no retry loop: a weak grade ends in the fallback answer. `app/agent/graph.py` is the source of this diagram. The image `assets/Agent flow - early design idea.png` shows ideas that are not built, such as self-correction and searching code and web together. `app/tools/code_exec.py` is an experiment and is not connected to the agent.
 
 The workflow routes a question, retrieves evidence when appropriate, grades retrieved context, and generates a grounded response or an insufficient-evidence fallback. Web search is available for questions that require external information.
 
@@ -154,6 +164,10 @@ In a separate terminal, start the ingestion worker. The API only writes jobs to 
 ```powershell
 python -m app.worker
 ```
+
+There is also a scheduled worker without an extra server: `.github/workflows/ingestion-worker.yml` runs `python -m app.worker --once`. It is scheduled every 10 minutes and handles one job per run, so a new repository can wait for some time. It needs the GitHub Actions secrets `DATABASE_URL`, `QDRANT_URL`, `QDRANT_API_KEY` and `GEMINI_API_KEY`.
+
+A repository that is already indexed at the same commit is skipped. After a change in chunking or embeddings, send `"force": true` to `POST /ingest/async` to index it again.
 
 For local development, SQLite is used when `DATABASE_URL` is unset. The API and worker must use the same `JOB_DB_PATH` if you override the default.
 

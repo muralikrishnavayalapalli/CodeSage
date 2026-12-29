@@ -185,39 +185,22 @@ def _format_context(results: list[dict], max_chars: int = CONTEXT_CHAR_LIMIT) ->
         total += len(block) + 2
     return "\n\n".join(blocks)
 
-KB_GRADE_HIGH_CONFIDENCE = 0.50
-KB_GRADE_LOW_CONFIDENCE = 0.20
+def _read_grade(response: str) -> str:
+    """Accept "Good." or "**good**". Anything unclear counts as weak."""
+    return "good" if response.strip().strip("\"'*.!` \n").lower() == "good" else "weak"
+
 
 def grade_kb_node(state: dict) -> dict:
     t0 = time.perf_counter()
-    # Grade on CODE chunk scores only — the REPO_MAP sentinel is prepended with
-    # a synthetic score of 1.0 (no real similarity), which would otherwise make
-    # every project-level question auto-pass the confidence shortcut.
-    code_scores = [r["score"] for r in state["kb_results"] if r.get("file_path") != "REPO_MAP"]
-    top_score = max(code_scores) if code_scores else 0.0
-    has_repo_map = any(r.get("file_path") == "REPO_MAP" for r in state["kb_results"])
-
-    if top_score >= KB_GRADE_HIGH_CONFIDENCE:
-        metrics.record("grade_kb_fast", time.perf_counter() - t0)
+    if not state["kb_results"]:
         metrics.record("grade_kb", time.perf_counter() - t0)
-        return {"kb_grade": "good"}  # skip the LLM call entirely
-    # Only condemn weak code scores when there is no structural context to lean
-    # on: broad project-level questions ("what is this project about") always
-    # score low against individual code chunks, but the REPO_MAP retrieved for
-    # them may well answer the question — let the LLM grader judge that
-    # instead of short-circuiting to "weak".
-    if top_score <= KB_GRADE_LOW_CONFIDENCE and not has_repo_map:
-        metrics.record("grade_kb_fast", time.perf_counter() - t0)
-        metrics.record("grade_kb", time.perf_counter() - t0)
-        return {"kb_grade": "weak"}  # skip the LLM call entirely
-    # ambiguous zone — fall through to the actual LLM judgment
+        return {"kb_grade": "weak"}  # nothing was found, so there is nothing to grade
+    # The search score cannot replace this call. It comes from rank fusion: the
+    # first result always gets at least 0.5, even for a nonsense question.
     context = build_context_text(state["kb_results"])
     prompt = GRADE_PROMPT.format(question=state["question"], context=context)
-    #print("LLM CALL FIRED", flush=True)
     response = llm_client.chat([{"role": "user", "content": prompt}], temperature=0.0)
-    grade = response.strip().lower()
-    if grade not in ("good", "weak"):
-        grade = "weak"  # safe default — prefer falling back over false confidence
+    grade = _read_grade(response)
     metrics.record("grade_kb_llm", time.perf_counter()- t0)
     metrics.record("grade_kb", time.perf_counter()- t0)
     return {"kb_grade": grade}
@@ -303,9 +286,6 @@ if __name__ == "__main__":
     #     status = "OK" if got == expected else "MISMATCH"
     #     print(f"[{status}] '{q}' -> {got} (expected {expected})")
 
-    high = {"question": "x", "kb_results": [{"score": 0.62, "content": "...", "file_path": "a.py", "start_line": 1, "end_line": 1}]}
-    low = {"question": "x", "kb_results": [{"score": 0.12, "content": "...", "file_path": "a.py", "start_line": 1, "end_line": 1}]}
-    mid = {"question": "x", "kb_results": [{"score": 0.30, "content": "...", "file_path": "a.py", "start_line": 1, "end_line": 1}]}
-    print("high:", grade_kb_node(high))   # should return instantly, no LLM call
-    print("low:", grade_kb_node(low))     # should return instantly, no LLM call
-    print("mid:", grade_kb_node(mid))     # should make a real LLM call, take longer
+    # Makes one real LLM call.
+    sample = {"question": "x", "kb_results": [{"score": 0.62, "content": "...", "file_path": "a.py", "start_line": 1, "end_line": 1}]}
+    print(grade_kb_node(sample))

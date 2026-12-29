@@ -20,11 +20,13 @@ PROJECT_LEVEL_KEYWORDS = [
 ]
 ROUTER_PROMPT = """You are a query classifier for a Codebase RAG system.
 Active Repository: {repo_name}
+The user has this repository open. A question is about it, unless it clearly is not.
 Classify the user's question into EXACTLY ONE category. Reply with ONLY the category word, nothing else.
 Categories:
-- kb: Questions about the codebase, architecture, repo workflow, specific files, functions, classes, setup, or anything referring to "this project", "the repo", "it", or the active repository.
-- web: Questions specifically about external third-party libraries, external documentation, recent external release notes, or outside services.
-- direct: General coding questions, data structures, algorithms, or programming concepts that do NOT depend on any specific repository codebase.
+- kb: The default. Any question that could be about what this project does, its rules, data, errors, usage or setup, even if it does not mention code or the project. Also use it if the project may not have the feature.
+- web: Only if the answer cannot be in this repository, such as news or the newest release of another product.
+- direct: Only for general programming knowledge that does not depend on this project, such as "What is recursion?".
+If you are not sure, reply kb.
 Question: {question}
 Category:"""
 

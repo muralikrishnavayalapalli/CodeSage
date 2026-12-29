@@ -34,17 +34,15 @@ Prerequisites:
 Run:
 
 ```bash
-python -m eval.retrieval_benchmark --repo CodeSage
+python -m eval.retrieval_benchmark --out eval/results/codesage-retrieval.json
 ```
 
-Optionally save a JSON report:
+The repository name must be the full one, such as `owner/repo`. The run stops if
+the repository is not indexed. It waits 15 seconds between questions because of
+free limits; change this with `--pause`.
 
-```bash
-python -m eval.retrieval_benchmark --repo CodeSage --out eval/results/codesage-retrieval.json
-```
-
-The runner invokes the current LangGraph, so it includes the existing router and
-query rewrite behavior. It records the actual route and returned retrieval
+The runner uses the current LangGraph, so it includes the existing router, query
+rewrite and grader. It stops after the grade, so no answer is written. It records the actual route and returned retrieval
 items, then calculates retrieval metrics for examples labelled with
 `expected_route: "kb"`. It does not modify production code or thresholds.
 
@@ -56,6 +54,10 @@ For a cutoff K:
   results / total labelled relevant items.
 - **Precision@K** = number of labelled relevant items retrieved in the first K
   results / K. K remains the denominator if fewer than K results are returned.
+- **right_code_found_but_graded_weak** = the search was right, but the grader
+  refused it. Many of these mean that the grader is too strict.
+- **right_code_missing_but_graded_good** = the grader accepted code that is not
+  the labelled code. Look at these by hand: other code can also be useful.
 - **MRR** = reciprocal rank of the first relevant retrieved item. The
   implementation reports per-example reciprocal rank; the benchmark summary
   averages those values.
@@ -75,13 +77,12 @@ more than once.
   Labels should be reviewed against the target repository revision before
   treating scores as a regression gate.
 - `REPO_MAP` is not a substitute for a labelled code chunk and should not be
-  added as a relevant code item.
+  added as a relevant code item. The runner leaves it out of the ranking.
 - Qdrant RRF scores are ranking scores, not calibrated probabilities.
 - The end-to-end runner requires the existing agent and infrastructure. Only
   the metric unit tests are fully offline.
 - This layer measures retrieval and route correctness. It does not yet score
-  citation line-range correctness, evidence-grader accuracy, or answer
-  factuality. Those are later evaluation layers.
+  citation line-range correctness or answer factuality. Those are later evaluation layers.
 
 ## Reproducibility
 

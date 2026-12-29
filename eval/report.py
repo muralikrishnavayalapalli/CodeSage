@@ -52,6 +52,8 @@ def _model_answer(row: dict[str, Any]) -> list[str]:
         return ["", *(f"> {line}".rstrip() for line in row["answer"].splitlines())]
     if row["error"]:
         return ["none, the question failed"]
+    if not row["route_correct"]:
+        return [f"none, it went to `{row['actual_route']}` instead of `{row['expected_route']}`"]
     if row["kb_grade"] == "weak":
         return ["none, the code was graded as not enough"]
     if row["expected_route"] != "kb":

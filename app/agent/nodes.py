@@ -1,3 +1,4 @@
+import re
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -33,9 +34,10 @@ Chat History:
 {history}
 User Question: {question}
 Task:
-1. Resolve all ambiguous references like "this project", "the repo", "the codebase", "it", "that function", "the workflow" by replacing them with explicit references to repository '{repo_name}' and relevant conversational context.
+1. Resolve all ambiguous references like "this project", "the repo", "the codebase", "it", "that function", "the workflow" by replacing them with the concrete topic from the question and the conversation.
 2. Formulate a crisp, self-contained search query optimized for embedding retrieval over source code and docstrings.
-3. If the user asks about the overall workflow/architecture of the project, explicitly include '{repo_name} architecture workflow pipeline overview'.
+3. If the user asks about the overall workflow/architecture of the project, explicitly include 'architecture workflow pipeline overview'.
+4. Do not write the repository name. The search already looks only inside this repository.
 Reply with ONLY the rewritten query text and nothing else.
 Rewritten Query:"""
 
@@ -105,6 +107,14 @@ def router_node(state: dict) -> dict:
     metrics.record("router", time.perf_counter()- t0)
     return {"route": route}
 
+def _without_repo_name(query: str, repo_name: str) -> str:
+    """Remove "owner/name". Few files contain it, so it pushes the README above the code."""
+    if "/" not in repo_name:
+        return query  # a short name can be a normal word of the question
+    name = rf"(?<![\w./-])['\"`]?{re.escape(repo_name)}['\"`]?(?![\w/-])"
+    return " ".join(re.sub(name, " ", query, flags=re.IGNORECASE).split())
+
+
 def rewrite_query_node(state: dict) -> dict:
     t0 = time.perf_counter()
     question = state["question"]
@@ -128,7 +138,7 @@ def rewrite_query_node(state: dict) -> dict:
         temperature=0.1,
         model=settings.groq_fast_model,
     )
-    rewritten_query = rewritten.strip().strip('"')
+    rewritten_query = _without_repo_name(rewritten.strip().strip('"'), repo_name) or question
     metrics.record("rewrite_query", time.perf_counter()- t0)
     return {"rewritten_question": rewritten_query}
 

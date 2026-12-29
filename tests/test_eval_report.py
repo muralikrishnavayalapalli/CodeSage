@@ -80,3 +80,14 @@ def test_benchmark_writes_the_report_next_to_the_json(monkeypatch, tmp_path):
 def test_every_answerable_question_has_an_expected_answer():
     _, examples = bench.load_dataset(bench.DEFAULT_DATASET)
     assert not [e["id"] for e in examples if e["answerable"] and e["relevant_items"] and not e["required_answer_points"]]
+
+
+def test_wrong_route_is_explained_without_advice_that_cannot_help():
+    row = _row(**NO_ANSWER, route_correct=False, actual_route="web", kb_grade=None)
+    text = render_report(_report(row))
+    assert "none, it went to `web` instead of `kb`" in text
+    assert "--answers" not in text
+
+
+def test_missing_answer_still_points_to_the_option():
+    assert "run again with `--answers`" in render_report(_report(_row()))

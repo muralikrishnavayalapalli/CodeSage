@@ -97,6 +97,20 @@ def _stage(progress, message: str) -> None:
 # Collection management
 # ---------------------------------------------------------------------------
 
+# Every field that a query or a delete filters on. Qdrant Cloud refuses filters
+# on fields without an index.
+FILTER_FIELDS = ("repo", "generation", "file_path")
+
+
+def _ensure_filter_indexes(name: str, existing=()) -> None:
+    """Create the keyword indexes that are still missing."""
+    for field in FILTER_FIELDS:
+        if field not in existing:
+            client.create_payload_index(
+                collection_name=name, field_name=field, field_schema="keyword"
+            )
+
+
 def recreate_collection(name: str = settings.collection_name):
     """Create collection with Dense (768-dim, Cosine) + Sparse (BM25) vectors."""
     client.recreate_collection(
@@ -108,6 +122,7 @@ def recreate_collection(name: str = settings.collection_name):
             "sparse": SparseVectorParams(modifier=Modifier.IDF),
         },
     )
+    _ensure_filter_indexes(name)
 
 
 def ensure_collection(name: str):
@@ -135,6 +150,7 @@ def ensure_collection(name: str):
             f"Collection '{name}' must configure sparse BM25 with the IDF modifier. "
             "The existing collection will not be recreated."
         )
+    _ensure_filter_indexes(name, existing=info.payload_schema or {})
 
 
 # ---------------------------------------------------------------------------

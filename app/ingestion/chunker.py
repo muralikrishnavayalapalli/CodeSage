@@ -874,17 +874,22 @@ def chunk_repo(
     overlap_tokens: int | None = None,
 ) -> list[CodeChunk]:
     all_chunks = []
+    root = Path(repo_path).resolve()
     for path in iter_repo_files(repo_path):
         if path.suffix in (".py", ".js", ".ts", ".jsx", ".tsx", ".java", ".md"):
             try:
-                all_chunks.extend(
-                    chunk_file(
-                        str(path),
-                        token_counter=token_counter,
-                        target_tokens=target_tokens,
-                        overlap_tokens=overlap_tokens,
-                    )
+                chunks = chunk_file(
+                    str(path),
+                    token_counter=token_counter,
+                    target_tokens=target_tokens,
+                    overlap_tokens=overlap_tokens,
                 )
+                # Answers cite this path, so store the one inside the repository
+                # and not the temporary folder of this clone.
+                relative_path = path.relative_to(root).as_posix()
+                for chunk in chunks:
+                    chunk.file_path = relative_path
+                all_chunks.extend(chunks)
             except Exception as e:
                 print(f"Error processing {path}: {e}")
     return all_chunks

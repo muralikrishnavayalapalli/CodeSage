@@ -50,3 +50,43 @@ def test_logs_contain_the_status_but_no_address_or_key(client, monkeypatch, caps
     log = capsys.readouterr().out
     assert "gemini failed: HTTP 403" in log
     assert FAKE_KEY not in log and "https://" not in log
+
+
+def _answers(name):
+    return {"choices": [{"message": {"content": name}}]}
+
+
+@pytest.mark.parametrize("error", [requests.ConnectionError("down"), requests.Timeout("slow")])
+def test_connection_problems_move_on_to_the_next_provider(client, monkeypatch, error):
+    def post(url, **kwargs):
+        if "groq" in url:
+            raise error
+        return FakeResponse(url, body=_answers("from openrouter"))
+
+    monkeypatch.setattr(module.requests, "post", post)
+    assert client.chat(MESSAGES) == "from openrouter"
+
+
+def test_all_connections_down_gives_one_clear_error(client, monkeypatch):
+    def post(url, **kwargs):
+        raise requests.ConnectionError("down")
+
+    monkeypatch.setattr(module.requests, "post", post)
+    with pytest.raises(RuntimeError, match="All LLM providers failed"):
+        client.chat(MESSAGES)
+
+
+def test_each_provider_gets_its_own_model(client, monkeypatch):
+    monkeypatch.setattr(module.settings, "openrouter_model", "openrouter-model")
+    monkeypatch.setattr(module.settings, "gemini_chat_model", "gemini-model")
+    calls = []
+
+    def post(url, json, **kwargs):
+        calls.append(json.get("model") or url)
+        return FakeResponse(url, status=500)
+
+    monkeypatch.setattr(module.requests, "post", post)
+    with pytest.raises(RuntimeError):
+        client.chat(MESSAGES, model="groq-fast-model")
+    assert calls[:2] == ["groq-fast-model", "openrouter-model"]
+    assert calls[2].endswith("/models/gemini-model:generateContent")

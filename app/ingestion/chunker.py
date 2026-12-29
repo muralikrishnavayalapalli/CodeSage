@@ -7,6 +7,7 @@ from tree_sitter import Parser, Language, Node
 import tree_sitter_python as tspython
 import tree_sitter_javascript as tsjs
 import tree_sitter_java as tsjava
+import tree_sitter_typescript as tsts
 
 # Ensure project root is on sys.path
 sys.path.insert(
@@ -18,10 +19,13 @@ from app.ingestion.repo_files import iter_repo_files
 PY_LANGUAGE = Language(tspython.language())
 JS_LANGUAGE = Language(tsjs.language())
 JAVA_LANGUAGE = Language(tsjava.language())
+TS_LANGUAGE = Language(tsts.language_typescript())
+TSX_LANGUAGE = Language(tsts.language_tsx())
 
 CLASS_NODE_TYPES = {
     "class_definition",                               # python
     "class_declaration", "class",                     # js/ts
+    "abstract_class_declaration",                     # ts
     "interface_declaration",                          # java
     "enum_declaration", "record_declaration",
 }
@@ -42,6 +46,7 @@ LAMBDA_NODE_TYPES = {
 IMPORT_NODE_TYPES = {
     "python": {"import_statement", "import_from_statement"},
     "javascript": {"import_statement"},
+    "typescript": {"import_statement"},
     "java": {"import_declaration"},
 }
 
@@ -78,7 +83,13 @@ def _get_parser_and_lang(file_path: str) -> tuple[Parser, str] | tuple[None, Non
     if file_path.endswith(".py"):
         parser.language = PY_LANGUAGE
         return parser, "python"
-    if file_path.endswith((".js", ".ts", ".jsx", ".tsx")):
+    if file_path.endswith(".ts"):
+        parser.language = TS_LANGUAGE
+        return parser, "typescript"
+    if file_path.endswith(".tsx"):
+        parser.language = TSX_LANGUAGE
+        return parser, "typescript"
+    if file_path.endswith((".js", ".jsx")):
         parser.language = JS_LANGUAGE
         return parser, "javascript"
     if file_path.endswith(".java"):
@@ -154,6 +165,25 @@ def _fully_qualified_name(name: str, parent_symbol: str | None) -> str:
     return name
 
 
+def _symbol_start(node: Node) -> Node:
+    """Return the node where the symbol really begins: its decorators or `export`."""
+    while node.parent and node.parent.type in ("decorated_definition", "export_statement"):
+        node = node.parent
+    while node.prev_named_sibling and node.prev_named_sibling.type == "decorator":
+        node = node.prev_named_sibling
+    return node
+
+
+def _is_class_member(node: Node) -> bool:
+    """True for methods, nested classes and fields that hold a lambda."""
+    return (
+        node.type in CLASS_NODE_TYPES
+        or node.type in FUNCTION_NODE_TYPES
+        or node.type in ("decorated_definition", "decorator")
+        or _find_lambda_in_node(node) is not None
+    )
+
+
 def _get_body_node(node: Node) -> Node | None:
     body = node.child_by_field_name("body")
     if body:
@@ -168,7 +198,7 @@ def _extract_class_prefix(class_node: Node, source: bytes) -> str:
     """Extract class declaration line and docstring context (if present)."""
     body = _get_body_node(class_node)
     end_hdr = body.start_byte if body else class_node.end_byte
-    hdr = source[class_node.start_byte:end_hdr].decode("utf-8", errors="ignore").strip()
+    hdr = source[_symbol_start(class_node).start_byte:end_hdr].decode("utf-8", errors="ignore").strip()
 
     docstring = ""
     if body:
@@ -191,7 +221,7 @@ def _extract_class_prefix(class_node: Node, source: bytes) -> str:
 def _extract_func_header(func_node: Node, source: bytes) -> str:
     body = _get_body_node(func_node)
     if body:
-        hdr = source[func_node.start_byte:body.start_byte].decode("utf-8", errors="ignore").strip()
+        hdr = source[_symbol_start(func_node).start_byte:body.start_byte].decode("utf-8", errors="ignore").strip()
     else:
         hdr = source[func_node.start_byte:func_node.end_byte].decode("utf-8", errors="ignore").strip().split("\n")[0]
     return hdr
@@ -504,6 +534,89 @@ def _split_oversized_function(
     )
 
 
+def _import_and_comment_lines(root_node: Node) -> set[int]:
+    """Line numbers of imports and comments. Alone, they are not worth a chunk."""
+    types = {"comment", "line_comment", "block_comment"}.union(*IMPORT_NODE_TYPES.values())
+    lines: set[int] = set()
+    stack = [root_node]
+    while stack:
+        node = stack.pop()
+        if node.type in types:
+            lines.update(range(node.start_point.row + 1, node.end_point.row + 2))
+        else:
+            stack.extend(node.children)
+    return lines
+
+
+def _collect_remaining_code(
+    root_node: Node,
+    source: bytes,
+    file_path: str,
+    imports: list[str],
+    covered: list[tuple[int, int]],
+    split_classes: list[tuple[int, int, str]],
+    token_counter: TokenCounter,
+    target_tokens: int,
+    overlap_tokens: int,
+) -> list[CodeChunk]:
+    """Make chunks from the lines that belong to no symbol yet.
+
+    These are constants, prompts, type aliases and start-up code. Code
+    between the methods of a split class gets the name of the class, everything
+    else the name MODULE. Runs with only imports, comments or brackets are left out.
+    """
+    # Split at \n only, exactly as tree-sitter counts its rows.
+    lines = [line + b"\n" for line in source.split(b"\n")]
+    lines[-1] = lines[-1][:-1]
+    used = {line for first, last in covered for line in range(first, last + 1)}
+    minor_lines = _import_and_comment_lines(root_node)
+
+    def owner(line: int) -> str:
+        inside = [c for c in split_classes if c[0] <= line <= c[1]]
+        return max(inside)[2] if inside else "MODULE"  # the innermost class starts last
+
+    # Neighbouring free lines with the same owner form one run.
+    runs: list[tuple[str, list[int]]] = []
+    for line in range(1, len(lines) + 1):
+        if line in used:
+            continue
+        name = owner(line)
+        if runs and runs[-1][0] == name and runs[-1][1][-1] == line - 1:
+            runs[-1][1].append(line)
+        else:
+            runs.append((name, [line]))
+
+    def has_text(line: int) -> bool:
+        return any(char.isalnum() for char in lines[line - 1].decode("utf-8", errors="ignore"))
+
+    chunks: list[CodeChunk] = []
+    for name, run in runs:
+        if not any(has_text(line) and line not in minor_lines for line in run):
+            continue
+        while not lines[run[0] - 1].strip():
+            run.pop(0)
+        while not lines[run[-1] - 1].strip():
+            run.pop()
+        text = b"".join(lines[run[0] - 1:run[-1]]).decode("utf-8", errors="ignore").rstrip()
+        parent_symbol = name.rpartition(".")[0] or None
+        chunks.extend(
+            split_text_with_overlap(
+                text,
+                sum(len(line) for line in lines[:run[0] - 1]),
+                source,
+                file_path,
+                name,
+                parent_symbol,
+                imports,
+                "",
+                target_tokens,
+                overlap_tokens,
+                token_counter,
+            )
+        )
+    return chunks
+
+
 def extract_chunks(
     root_node,
     source: bytes,
@@ -528,19 +641,31 @@ def extract_chunks(
         (c, None, None) for c in reversed(root_node.children)
     ]
 
+    # Line ranges that already belong to a chunk, and the ranges of split classes.
+    # _collect_remaining_code() uses them to find everything else.
+    covered: list[tuple[int, int]] = []
+    split_classes: list[tuple[int, int, str]] = []
+
     while stack:
         node, parent_sym, class_pref = stack.pop()
 
+        # Keywords such as `class` and `function` are nodes too, with the same
+        # type as the real symbol. Only named nodes are symbols.
+        if not node.is_named:
+            continue
+
         # 1. CLASS NODES
         if node.type in CLASS_NODE_TYPES:
-            raw_content = source[node.start_byte:node.end_byte].decode("utf-8", errors="ignore").strip()
+            start = _symbol_start(node)
+            raw_content = source[start.start_byte:node.end_byte].decode("utf-8", errors="ignore").strip()
             name = _get_node_name(node, source)
             fq_name = _fully_qualified_name(name, parent_sym)
 
             if token_counter(raw_content) <= target_tokens:
                 # Normal-sized class: emit whole class as 1 chunk and DO NOT descend
-                start_line = node.start_point.row + 1
+                start_line = start.start_point.row + 1
                 end_line = node.end_point.row + 1
+                covered.append((start_line, end_line))
                 chunks.append(
                     CodeChunk(
                         file_path=file_path,
@@ -559,10 +684,11 @@ def extract_chunks(
             class_pref = _extract_class_prefix(node, source)
 
             if not body:
+                covered.append((start.start_point.row + 1, node.end_point.row + 1))
                 chunks.extend(
                     split_text_with_overlap(
                         raw_content,
-                        node.start_byte,
+                        start.start_byte,
                         source,
                         file_path,
                         fq_name,
@@ -576,11 +702,13 @@ def extract_chunks(
                 )
                 continue
 
+            split_classes.append((start.start_point.row + 1, node.end_point.row + 1, fq_name))
+
             # Find context nodes (before first method/member) and member nodes
             body_children = [c for c in body.children if c.type not in ("{", "}", ";")]
             first_member_idx = -1
             for idx, c in enumerate(body_children):
-                if c.type in CLASS_NODE_TYPES or c.type in FUNCTION_NODE_TYPES or _find_lambda_in_node(c) is not None:
+                if _is_class_member(c):
                     first_member_idx = idx
                     break
 
@@ -592,10 +720,11 @@ def extract_chunks(
             else:
                 ctx_end_byte = body_children[first_member_idx - 1].end_byte
 
-            ctx_text = source[node.start_byte:ctx_end_byte].decode("utf-8", errors="ignore").strip()
+            ctx_text = source[start.start_byte:ctx_end_byte].decode("utf-8", errors="ignore").strip()
             if ctx_text:
-                ctx_start_line = node.start_point.row + 1
+                ctx_start_line = start.start_point.row + 1
                 ctx_end_line = source[:ctx_end_byte].count(b"\n") + 1
+                covered.append((ctx_start_line, ctx_end_line))
                 if token_counter(ctx_text) <= target_tokens:
                     chunks.append(
                         CodeChunk(
@@ -612,7 +741,7 @@ def extract_chunks(
                     chunks.extend(
                         split_text_with_overlap(
                             ctx_text,
-                            node.start_byte,
+                            start.start_byte,
                             source,
                             file_path,
                             fq_name,
@@ -633,11 +762,13 @@ def extract_chunks(
 
         # 2. FUNCTION / METHOD NODES
         if node.type in FUNCTION_NODE_TYPES:
-            raw_content = source[node.start_byte:node.end_byte].decode("utf-8", errors="ignore").strip()
+            start = _symbol_start(node)
+            raw_content = source[start.start_byte:node.end_byte].decode("utf-8", errors="ignore").strip()
             name = _get_node_name(node, source)
             fq_name = _fully_qualified_name(name, parent_sym)
-            start_line = node.start_point.row + 1
+            start_line = start.start_point.row + 1
             end_line = node.end_point.row + 1
+            covered.append((start_line, end_line))
 
             if class_pref:
                 cand_full = f"{class_pref}\n\n{raw_content}"
@@ -724,6 +855,7 @@ def extract_chunks(
             fq_name = _fully_qualified_name(name, parent_sym)
             start_line = node.start_point.row + 1
             end_line = node.end_point.row + 1
+            covered.append((start_line, end_line))
 
             if token_counter(raw_content) <= target_tokens:
                 chunks.append(
@@ -797,6 +929,12 @@ def extract_chunks(
             token_counter,
         )
 
+    chunks.extend(
+        _collect_remaining_code(
+            root_node, source, file_path, imports, covered, split_classes,
+            token_counter, target_tokens, overlap_tokens,
+        )
+    )
     return chunks
 
 
@@ -889,7 +1027,8 @@ def chunk_repo(
                 relative_path = path.relative_to(root).as_posix()
                 for chunk in chunks:
                     chunk.file_path = relative_path
-                all_chunks.extend(chunks)
+                # An empty file, such as many __init__.py files, has nothing to find.
+                all_chunks.extend(chunk for chunk in chunks if chunk.content.strip())
             except Exception as e:
                 print(f"Error processing {path}: {e}")
     return all_chunks

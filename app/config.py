@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-120b"
     groq_fast_model: str = "openai/gpt-oss-20b"
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
+    gemini_chat_model: str = "gemini-3.5-flash-lite"  # last fallback for chat
     api_key: str = Field(default="", validation_alias="CODESAGE_API_KEY")
     chunk_target_tokens: int = 400
     chunk_overlap_tokens: int = 40

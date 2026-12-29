@@ -31,9 +31,12 @@ from eval.retrieval_metrics import evaluate_example_retrieval
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATASET = Path(__file__).with_name("dataset.jsonl")
 
-# A source in an answer: a file name and a line, such as "a.py:12-14" or "a.py (lines 12-14)".
+# A source is a file and a line. Models write "a.py:12-14", or name the file first
+# and the lines later, such as "In a.py ... (lines 12-14)".
+_NUMBERS = r"(\d+)(?:\s*[-\u2010-\u2013]\s*L?(\d+))?"
 SOURCE = re.compile(
-    r"([\w./\\-]+\.(?:py|jsx?|tsx?|java|md))[`*]*(?::\s*L?|#L|,?\s*\(?lines?\s+)(\d+)(?:\s*[-\u2013]\s*L?(\d+))?",
+    r"([\w./\\-]+\.(?:py|jsx?|tsx?|java|md))\b(?:[`*]*(?::\s*L?|#L|,?\s*\(?lines?\s+)" + _NUMBERS + ")?"
+    r"|\blines?[:*\s]+" + _NUMBERS,
     re.IGNORECASE,
 )
 
@@ -100,19 +103,30 @@ def _run_question(question: str, repo_name: str, answers: bool) -> dict[str, Any
 
 def check_sources(answer: str, retrieved: list[dict[str, Any]]) -> tuple[int, list[str]]:
     """Count the sources in an answer and return those that the model never received."""
-    invented = []
     matches = list(SOURCE.finditer(answer))
-    for match in matches:
-        path = match[1].replace("\\", "/").removeprefix("./").lower()
-        first, last = int(match[2]), int(match[3] or match[2])
-        if not any(
+    files = [match[1].replace("\\", "/").removeprefix("./") for match in matches if match[1]]
+    count, invented, latest = 0, [], files[:1]
+
+    def received(path: str, first: int, last: int) -> bool:
+        return any(
             ("/" + item["file_path"].replace("\\", "/").lower()).endswith("/" + path)
             and item["start_line"] <= last
             and first <= item["end_line"]
             for item in retrieved
-        ):
-            invented.append(match[0])
-    return len(matches), invented
+        )
+
+    for match in matches:
+        if match[1]:
+            latest = [match[1].replace("\\", "/").removeprefix("./")]
+            start, end, candidates = match[2], match[3], latest
+        else:  # only lines: they can belong to any file that the answer names
+            start, end, candidates = match[4], match[5], files
+        if not start or not candidates:
+            continue
+        count += 1
+        if not any(received(path.lower(), int(start), int(end or start)) for path in candidates):
+            invented.append(match[0] if match[1] else f"{latest[0]}, {match[0]}")
+    return count, invented
 
 
 def summarize(rows: list[dict[str, Any]], ks: tuple[int, ...]) -> dict[str, Any]:
@@ -231,12 +245,27 @@ def run_benchmark(
             "retrieval_top_k": KB_TOP_K,
             "evaluation_cutoffs": list(ks),
         },
+        **_summaries(rows, ks),
+        "results": rows,
+    }
+
+
+def _summaries(rows: list[dict[str, Any]], ks: tuple[int, ...]) -> dict[str, Any]:
+    names = sorted({row["repo_name"] for row in rows})
+    return {
         "summary": summarize(rows, ks),
         "per_repository": {
             name: summarize([row for row in rows if row["repo_name"] == name], ks) for name in names
         },
-        "results": rows,
     }
+
+
+def recheck(path: Path) -> dict[str, Any]:
+    """Check the saved answers of an earlier run again. No search and no model is used."""
+    report = json.loads(path.read_text(encoding="utf-8"))
+    for row in report["results"]:
+        row["source_count"], row["invented_sources"] = check_sources(row["answer"] or "", row["retrieved_items"])
+    return report | _summaries(report["results"], tuple(report["metadata"]["evaluation_cutoffs"]))
 
 
 def main() -> None:
@@ -246,9 +275,10 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=None, help="JSON report path. A readable .md file is saved next to it.")
     parser.add_argument("--pause", type=float, default=15, help="Seconds between two questions.")
     parser.add_argument("--answers", action="store_true", help="Also write answers and check their sources.")
+    parser.add_argument("--recheck", type=Path, help="Check a saved JSON report again, without any model.")
     args = parser.parse_args()
 
-    report = run_benchmark(
+    report = recheck(args.recheck) if args.recheck else run_benchmark(
         only_repo=args.repo, dataset_path=args.dataset, pause=args.pause, answers=args.answers
     )
     rendered = json.dumps(report, indent=2, ensure_ascii=False)

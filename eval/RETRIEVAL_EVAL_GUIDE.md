@@ -66,6 +66,13 @@ for each question the expected answer, the model answer and the reason of a fail
 Use `--answers` to see model answers. The program does not judge if their text is
 true, so compare them with the expected answer.
 
+After a change in the check itself, use the saved answers again. This needs no
+index and no API limit:
+
+```powershell
+python -m eval.retrieval_benchmark --recheck eval/results/all.json --out eval/results/all-rechecked.json
+```
+
 ## Metric definitions
 
 For a cutoff K:

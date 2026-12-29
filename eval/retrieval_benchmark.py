@@ -1,16 +1,20 @@
 """Run labelled retrieval evaluation against the existing CodeSage LangGraph.
 
-Usage:
-    python -m eval.retrieval_benchmark --out eval/results/codesage-retrieval.json
+Usage (after eval.prepare_repos):
+    python -m eval.retrieval_benchmark --out eval/results/all.json
+    python -m eval.retrieval_benchmark --repo owner/name     only one repository
+    python -m eval.retrieval_benchmark --answers             also check the sources in answers
 
 The runner uses the existing graph with its real LLM, Gemini and Qdrant. It
 stops each question after the grade, so no answer is written: that saves quota.
 A question about the repository needs three LLM requests and one embedding.
+With --answers it needs one more request.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -25,6 +29,12 @@ from eval.retrieval_metrics import evaluate_example_retrieval
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATASET = Path(__file__).with_name("dataset.jsonl")
+
+# A source in an answer: a file name and a line, such as "a.py:12-14" or "a.py (lines 12-14)".
+SOURCE = re.compile(
+    r"([\w./\\-]+\.(?:py|jsx?|tsx?|java|md))[`*]*(?::\s*L?|#L|,?\s*\(?lines?\s+)(\d+)(?:\s*[-\u2013]\s*L?(\d+))?",
+    re.IGNORECASE,
+)
 
 
 def load_dataset(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -71,39 +81,95 @@ def indexed_commit(repo_name: str) -> str | None:
     return manifest.get("commit_sha")
 
 
-def _run_until_graded(question: str, repo_name: str) -> dict[str, Any]:
-    """Run the graph up to the grade and return the collected state."""
+def _run_question(question: str, repo_name: str, answers: bool) -> dict[str, Any]:
+    """Run the graph up to the grade, or up to the answer, and return the collected state."""
     state: dict[str, Any] = {}
     start = {"question": question, "repo_name": repo_name, "history": []}
     for step in agent_graph.stream(start, stream_mode="updates"):
         for name, update in step.items():
             state.update(update or {})
-            if name == "grade_kb" or (name == "router" and state.get("route") != "kb"):
+            if name == "router" and state.get("route") != "kb":
+                return state
+            if name == "grade_kb" and not (answers and state.get("kb_grade") == "good"):
+                return state
+            if name == "generate_kb":
                 return state
     return state
 
 
+def check_sources(answer: str, retrieved: list[dict[str, Any]]) -> tuple[int, list[str]]:
+    """Count the sources in an answer and return those that the model never received."""
+    invented = []
+    matches = list(SOURCE.finditer(answer))
+    for match in matches:
+        path = match[1].replace("\\", "/").removeprefix("./").lower()
+        first, last = int(match[2]), int(match[3] or match[2])
+        if not any(
+            ("/" + item["file_path"].replace("\\", "/").lower()).endswith("/" + path)
+            and item["start_line"] <= last
+            and first <= item["end_line"]
+            for item in retrieved
+        ):
+            invented.append(match[0])
+    return len(matches), invented
+
+
+def summarize(rows: list[dict[str, Any]], ks: tuple[int, ...]) -> dict[str, Any]:
+    done = [row for row in rows if not row["error"]]
+    kb_rows = [row for row in done if row["retrieval_metrics"]]
+    no_answer = [row for row in done if row["expected_route"] == "kb" and not row["retrieval_metrics"]]
+    largest = f"@{max(ks)}"
+    found = [row for row in kb_rows if row["retrieval_metrics"][largest]["reciprocal_rank"] > 0]
+    missing = [row for row in kb_rows if row not in found]
+    summary: dict[str, Any] = {
+        "examples": len(rows),
+        "errors": len(rows) - len(done),
+        "route_accuracy": sum(row["route_correct"] for row in done) / len(done) if done else 0.0,
+        "kb_examples": len(kb_rows),
+        "right_code_found": len(found),
+        "right_code_found_but_graded_weak": sum(row["kb_grade"] == "weak" for row in found),
+        "right_code_missing_but_graded_good": sum(row["kb_grade"] == "good" for row in missing),
+        "no_answer_questions": len(no_answer),
+        "no_answer_refused": sum(row["kb_grade"] == "weak" for row in no_answer),
+    }
+    for k in ks:
+        scores = [row["retrieval_metrics"][f"@{k}"] for row in kb_rows]
+        for name, field in (("recall", "recall_at_k"), ("precision", "precision_at_k"), ("mrr", "reciprocal_rank")):
+            if scores:
+                summary[f"{name}@{k}"] = sum(score[field] for score in scores) / len(scores)
+    answered = [row for row in done if row["answer"]]
+    if answered:
+        summary["answers"] = len(answered)
+        summary["answers_without_source"] = sum(not row["source_count"] for row in answered)
+        summary["answers_with_invented_source"] = sum(bool(row["invented_sources"]) for row in answered)
+    return summary
+
+
 def run_benchmark(
-    repo_override: str | None = None,
+    only_repo: str | None = None,
     dataset_path: Path = DEFAULT_DATASET,
     ks: tuple[int, ...] = (1, 3),
     pause: float = 15,
+    answers: bool = False,
 ) -> dict[str, Any]:
     dataset_meta, examples = load_dataset(dataset_path)
+    if only_repo:
+        examples = [example for example in examples if example["repo_name"] == only_repo]
+        if not examples:
+            raise SystemExit(f"{only_repo} is not in the dataset.")
     rows: list[dict[str, Any]] = []
-    commits = {
-        name: indexed_commit(name)
-        for name in sorted({repo_override or example["repo_name"] for example in examples})
-    }
+    names = sorted({example["repo_name"] for example in examples})
+    commits = {name: indexed_commit(name) for name in names}
+    pinned = {repo["name"]: repo["commit"] for repo in dataset_meta.get("repositories", [])}
 
     for number, example in enumerate(examples):
         if number and pause:
             time.sleep(pause)  # free plans limit the tokens per minute
-        repo_name = repo_override or example["repo_name"]
+        repo_name = example["repo_name"]
         print(f"[{example['id']}] {example['question']}")
         error = None
         try:
-            output = _run_until_graded(example["question"], repo_name)
+            output = _run_question(example["question"], repo_name, answers)
         except Exception as exc:  # one busy provider must not lose the other results
             output, error = {}, type(exc).__name__
             print(f"    failed: {error}")
@@ -114,7 +180,9 @@ def run_benchmark(
             retrieved,
             example["relevant_items"],
             ks=ks,
-        ) if example["expected_route"] == "kb" and not error else {}
+        ) if example["relevant_items"] and not error else {}
+        answer = output.get("answer")
+        source_count, invented = check_sources(answer or "", retrieved)
 
         rows.append({
             "id": example["id"],
@@ -139,42 +207,18 @@ def run_benchmark(
                 for item in retrieved
             ],
             "retrieval_metrics": scores,
+            "answer": answer,
+            "source_count": source_count,
+            "invented_sources": invented,
         })
-
-    done = [row for row in rows if not row["error"]]
-    kb_rows = [row for row in done if row["expected_route"] == "kb"]
-    largest = f"@{max(ks)}"
-    found = [row for row in kb_rows if row["retrieval_metrics"][largest]["reciprocal_rank"] > 0]
-    missing = [row for row in kb_rows if row not in found]
-    summary: dict[str, Any] = {
-        "examples": len(rows),
-        "errors": len(rows) - len(done),
-        "route_accuracy": (
-            sum(row["route_correct"] for row in done) / len(done) if done else 0.0
-        ),
-        "kb_examples": len(kb_rows),
-        "right_code_found": len(found),
-        "right_code_found_but_graded_weak": sum(row["kb_grade"] == "weak" for row in found),
-        "right_code_missing_but_graded_good": sum(row["kb_grade"] == "good" for row in missing),
-    }
-    for k in ks:
-        key = f"@{k}"
-        metric_rows = [
-            row["retrieval_metrics"][key]
-            for row in kb_rows
-            if key in row["retrieval_metrics"]
-        ]
-        if metric_rows:
-            summary[f"recall{key}"] = sum(m["recall_at_k"] for m in metric_rows) / len(metric_rows)
-            summary[f"precision{key}"] = sum(m["precision_at_k"] for m in metric_rows) / len(metric_rows)
-            summary[f"mrr{key}"] = sum(m["reciprocal_rank"] for m in metric_rows) / len(metric_rows)
 
     return {
         "metadata": {
             "generated_at": datetime.now(timezone.utc).isoformat(),
-            "repository": repo_override or dataset_meta.get("repository"),
+            "repositories": names,
             "git_commit_sha": _git_commit_sha(),
             "indexed_commit_sha": commits,
+            "labels_fit_the_index": all(commits[name] == pinned.get(name) for name in names),
             "dataset_name": dataset_meta.get("dataset_name"),
             "dataset_version": dataset_meta.get("version"),
             "embedding_model": getattr(settings, "embed_model", None),
@@ -183,20 +227,26 @@ def run_benchmark(
             "retrieval_top_k": KB_TOP_K,
             "evaluation_cutoffs": list(ks),
         },
-        "summary": summary,
+        "summary": summarize(rows, ks),
+        "per_repository": {
+            name: summarize([row for row in rows if row["repo_name"] == name], ks) for name in names
+        },
         "results": rows,
     }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate CodeSage labelled retrieval quality.")
-    parser.add_argument("--repo", default=None, help="Override repo_name for every dataset example.")
+    parser.add_argument("--repo", default=None, help="Only this repository, as owner/name.")
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument("--out", type=Path, default=None, help="Optional JSON report path.")
     parser.add_argument("--pause", type=float, default=15, help="Seconds between two questions.")
+    parser.add_argument("--answers", action="store_true", help="Also write answers and check their sources.")
     args = parser.parse_args()
 
-    report = run_benchmark(repo_override=args.repo, dataset_path=args.dataset, pause=args.pause)
+    report = run_benchmark(
+        only_repo=args.repo, dataset_path=args.dataset, pause=args.pause, answers=args.answers
+    )
     rendered = json.dumps(report, indent=2, ensure_ascii=False)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -204,11 +254,15 @@ def main() -> None:
         print(f"\nSaved report: {args.out}")
     print("\n=== Retrieval Evaluation Summary ===")
     print(json.dumps(report["summary"], indent=2))
+    for name, part in report["per_repository"].items():
+        print(
+            f"{name}: right code found {part['right_code_found']} of {part['kb_examples']}, "
+            f"refused {part['no_answer_refused']} of {part['no_answer_questions']} without an answer"
+        )
     print("Metadata:")
     print(json.dumps(report["metadata"], indent=2))
-    local = report["metadata"]["git_commit_sha"]
-    if any(sha != local for sha in report["metadata"]["indexed_commit_sha"].values()):
-        print("\nNote: the indexed commit is not your local commit. The labels may not fit.")
+    if not report["metadata"]["labels_fit_the_index"]:
+        print("\nNote: the index has another commit than the dataset. The labels may not fit.")
     if report["summary"]["errors"]:
         raise SystemExit("\nSome questions failed. Do not quote this result. Run it again later.")
 

@@ -105,8 +105,9 @@ def test_dataset_uses_the_full_repository_name_and_real_symbols():
     from app.ingestion.chunker import chunk_file
 
     _, examples = bench.load_dataset(bench.DEFAULT_DATASET)
-    assert {e["repo_name"] for e in examples} == {"muralikrishnavayalapalli/codesage"}
-    for item in (item for e in examples for item in e["relevant_items"]):
+    assert all(e["repo_name"].count("/") == 1 for e in examples)
+    mine = [e for e in examples if e["repo_name"] == "muralikrishnavayalapalli/codesage"]
+    for item in (item for e in mine for item in e["relevant_items"]):
         chunks = chunk_file(str(ROOT / item["file_path"]))
         assert any(item["symbol"] in (c.function_name, c.parent_symbol) for c in chunks), item
 

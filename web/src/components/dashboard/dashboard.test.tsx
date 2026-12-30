@@ -9,12 +9,12 @@ describe("Dashboard components", () => {
   it("shows the connected backend status", () => {
     render(<BackendStatus state="connected" />);
 
-    expect(screen.getByRole("status")).toHaveTextContent("Connected");
-    expect(screen.getByText("FastAPI is responding")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Online");
   });
 
   it("renders indexed repositories and invokes refresh", () => {
     const onRefresh = vi.fn();
+    const onSelect = vi.fn();
     const repositories: Repository[] = [
       { repo_name: "owner/repo-a", points: 42 },
       { repo_name: "owner/repo-b", points: 18 },
@@ -24,31 +24,36 @@ describe("Dashboard components", () => {
       <RepositorySection
         result={{ status: "success", data: repositories }}
         loading={false}
+        selected="owner/repo-a"
+        onSelect={onSelect}
         onRefresh={onRefresh}
       />,
     );
 
     expect(
-      screen.getByRole("heading", { name: "Repositories" }),
+      screen.getByRole("heading", { name: "Projects" }),
     ).toBeInTheDocument();
     expect(screen.getByText("owner/repo-a")).toBeInTheDocument();
-    expect(screen.getByText("42 code chunks")).toBeInTheDocument();
+    expect(screen.getByText("42 pieces of code")).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Refresh repositories" }),
+      screen.getByRole("button", { name: "Refresh projects" }),
     );
 
     expect(onRefresh).toHaveBeenCalledOnce();
+    expect(screen.getByRole("radio", { name: /repo-a/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: /repo-b/ }));
+    expect(onSelect).toHaveBeenCalledWith("owner/repo-b");
   });
 
   it("renders latency samples with formatted percentile values", () => {
     const metrics: LatencyMetric[] = [
       {
-        stage: "retrieval",
+        stage: "retrieve_kb",
         count: 10,
-        p50_ms: 12.5,
-        p95_ms: 20.25,
-        p99_ms: 30.75,
+        p50_ms: 12.4,
+        p95_ms: 820,
+        p99_ms: 3075,
       },
     ];
 
@@ -60,12 +65,12 @@ describe("Dashboard components", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "Latency metrics" }),
+      screen.getByRole("heading", { name: "Response times" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("table")).toBeInTheDocument();
-    expect(screen.getByText("retrieval")).toBeInTheDocument();
-    expect(screen.getByText("12.5 ms")).toBeInTheDocument();
-    expect(screen.getByText("20.25 ms")).toBeInTheDocument();
-    expect(screen.getByText("30.75 ms")).toBeInTheDocument();
+    expect(screen.getByText("Search the code")).toBeInTheDocument();
+    expect(screen.getByText("12 ms")).toBeInTheDocument();
+    expect(screen.getByText("820 ms")).toBeInTheDocument();
+    expect(screen.getByText("3.1 s")).toBeInTheDocument();
   });
 });

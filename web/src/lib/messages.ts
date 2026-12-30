@@ -45,6 +45,19 @@ export function errorCode(error: unknown): string {
   return "UPSTREAM_REQUEST_FAILED";
 }
 
+const TEMPORARY = new Set([
+  "EMBEDDING_DAILY_LIMIT",
+  "EMBEDDING_MINUTE_LIMIT",
+  "LLM_BUSY",
+  "UPSTREAM_TIMEOUT",
+  "UPSTREAM_UNAVAILABLE",
+]);
+
+/** True if waiting helps. The page shows this as a warning and not as an error. */
+export function isTemporary(error: unknown): boolean {
+  return TEMPORARY.has(errorCode(error));
+}
+
 export function errorMessage(error: unknown): string {
   return messages[errorCode(error)]?.() ?? "Something went wrong on the server. Try again in a moment.";
 }

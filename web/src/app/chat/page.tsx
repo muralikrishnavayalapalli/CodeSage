@@ -1,96 +1,60 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { FileCode2, FileSearch, Sparkles } from "lucide-react";
 import { ApplicationShell } from "@/components/shell/application-shell";
-import { Badge } from "@/components/ui/primitives";
-import { ChatWorkspace } from "./chat-workspace";
 import { findReferences } from "@/lib/source-references";
 import type { ChatSource } from "@/lib/services/codesageApi";
+import { ChatWorkspace } from "./chat-workspace";
 
-type LatestAnswer = {
-  answer: string;
-  source: ChatSource;
+type LatestAnswer = { answer: string; source: ChatSource };
+
+const origins: Record<ChatSource, string> = {
+  kb: "The last answer was written from the code of this project.",
+  web: "The last answer was written from web pages, not from this project.",
+  direct: "The last answer is general knowledge. The code was not searched.",
+  fallback: "The search found no code that answers the last question.",
 };
 
-const sourceLabels: Record<ChatSource, string> = {
-  kb: "Codebase retrieval",
-  web: "Web search",
-  direct: "Direct response",
-  fallback: "Fallback response",
-};
-
-function ChatEvidenceInspector({ evidence }: { evidence: LatestAnswer | null }) {
-  const references = evidence ? findReferences(evidence.answer) : [];
+function Sources({ latest }: { latest: LatestAnswer | null }) {
+  const references = latest ? findReferences(latest.answer) : [];
 
   return (
-    <section className="mt-6 border-t border-[var(--border)] pt-5">
-      <div className="flex items-center gap-2">
-        <Sparkles size={14} className="text-[var(--primary)]" aria-hidden="true" />
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
-          Latest answer
-        </p>
-      </div>
-
-      {!evidence ? (
-        <div className="mt-3 rounded-[var(--radius-md)] border border-dashed border-[var(--border-strong)] px-3 py-4">
-          <FileSearch size={17} className="text-[var(--muted)]" aria-hidden="true" />
-          <p className="mt-2 text-xs font-medium text-[var(--foreground)]">
-            Evidence appears here
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-            Ask a repository question to inspect the answer source and any file references it includes.
-          </p>
-        </div>
+    <>
+      <h2 className="atlas-display text-xl font-semibold text-[var(--foreground)]">Sources</h2>
+      <p className="mt-2 text-sm leading-relaxed text-[var(--muted-strong)]">
+        {latest ? origins[latest.source] : "The files and lines of an answer appear here, so you can check it."}
+      </p>
+      {references.length > 0 ? (
+        <ul aria-label="Files in the last answer" className="mt-5 border-b border-[var(--border-strong)]">
+          {references.map((reference) => {
+            const [path, lines] = reference.split(/:(?=\d)/);
+            const cut = path.lastIndexOf("/") + 1;
+            return (
+              <li key={reference} title={reference} className="border-t border-[var(--border-strong)] py-3">
+                <p className="atlas-mono break-words text-[13px] font-medium leading-5 text-[var(--foreground)]">{path.slice(cut)}</p>
+                <p className="mt-0.5 break-words text-[13px] leading-5 text-[var(--muted)]">
+                  {cut > 0 && `${path.slice(0, cut - 1)}, `}
+                  {lines.includes("-") ? "lines" : "line"} {lines.replace("-", " to ")}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
       ) : (
-        <div className="mt-3 space-y-3">
-          <Badge className="border-[var(--primary)]/30 bg-[var(--primary-soft)] text-[var(--primary)]">
-            {sourceLabels[evidence.source]}
-          </Badge>
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-              File references in answer
-            </p>
-            {references.length > 0 ? (
-              <ul className="mt-2 space-y-2">
-                {references.map((reference) => (
-                  <li
-                    key={reference}
-                    className="flex items-start gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-2"
-                  >
-                    <FileCode2 size={13} className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                    <span className="atlas-mono break-all text-[11px] leading-5 text-[var(--foreground)]">
-                      {reference}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
-                This answer names no file with line numbers.
-              </p>
-            )}
-          </div>
-        </div>
+        latest && <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">It names no file with line numbers.</p>
       )}
-    </section>
+    </>
   );
 }
 
 export default function ChatPage() {
-  const [latestAnswer, setLatestAnswer] = useState<LatestAnswer | null>(null);
-  const handleAssistantAnswer = useCallback(
-    (answer: string | null, source: ChatSource | null) => {
-      setLatestAnswer(answer && source ? { answer, source } : null);
-    },
-    [],
-  );
+  const [latest, setLatest] = useState<LatestAnswer | null>(null);
+  const handleAssistantAnswer = useCallback((answer: string | null, source: ChatSource | null) => {
+    setLatest(answer && source ? { answer, source } : null);
+  }, []);
 
   return (
-    <ApplicationShell
-      activeSection="chat"
-      inspectorContent={<ChatEvidenceInspector evidence={latestAnswer} />}
-    >
+    <ApplicationShell activeSection="chat" inspectorContent={<Sources latest={latest} />}>
       {({ onOpenNavigation, onOpenInspector }) => (
         <ChatWorkspace
           onAssistantAnswer={handleAssistantAnswer}

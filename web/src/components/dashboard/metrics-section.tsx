@@ -1,28 +1,24 @@
-import { Activity, Gauge } from "lucide-react";
 import type { DashboardResource, LatencyMetric } from "./dashboard-types";
-import { SectionHeading, Surface } from "@/components/ui/primitives";
 
-function failureMessage(code: string): string {
-  if (code === "BFF_DISABLED") {
-    return "This demo is switched off at the moment.";
-  }
-  if (code === "UPSTREAM_NOT_CONFIGURED") {
-    return "The website is not connected to its server yet.";
-  }
-  if (
-    code === "UPSTREAM_UNAVAILABLE" ||
-    code === "UPSTREAM_TIMEOUT" ||
-    code === "BFF_UNAVAILABLE"
-  ) {
-    return "The server does not answer. It may be asleep and needs about a minute to start.";
-  }
-  return "Metrics could not be loaded from the backend.";
-}
+const steps: Record<string, string> = {
+  chat_total: "Whole answer",
+  router: "Choose the path",
+  rewrite_query: "Prepare the search",
+  retrieve_kb: "Search the code",
+  grade_kb: "Check the results",
+  grade_kb_llm: "Check the results, AI part",
+  generate_kb: "Write the answer",
+  web_search: "Search the web",
+  grade_web: "Check the web results",
+  generate_web: "Write the answer from the web",
+  direct: "General answer",
+  fallback: "Nothing found",
+  chat_error: "Failed questions",
+};
 
-function formatMilliseconds(value: number): string {
-  return `${new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: 2,
-  }).format(value)} ms`;
+function formatTime(milliseconds: number): string {
+  if (milliseconds >= 1_000) return `${(milliseconds / 1_000).toFixed(1)} s`;
+  return `${milliseconds.toLocaleString("en-US", { maximumFractionDigits: 0 })} ms`;
 }
 
 export function MetricsSection({
@@ -33,105 +29,48 @@ export function MetricsSection({
   loading: boolean;
 }) {
   return (
-    <Surface
-      as="section"
-      id="metrics"
-      aria-labelledby="metrics-heading"
-      className="min-w-0 p-5 sm:p-6"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <SectionHeading
-          eyebrow="Observed pipeline latency"
-          title="Latency metrics"
-          id="metrics-heading"
-        />
-        <span className="flex size-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)]">
-          <Gauge aria-hidden="true" size={17} />
-        </span>
-      </div>
+    <section id="response-times" aria-labelledby="response-times-heading" className="min-w-0">
+      <h2 id="response-times-heading" className="atlas-display text-xl font-semibold text-[var(--foreground)]">
+        Response times
+      </h2>
+      <p className="mt-1 max-w-[62ch] text-sm leading-relaxed text-[var(--muted)]">
+        How long each step took since the server last started.
+      </p>
 
-      <div className="mt-5 border-t border-[var(--border)] pt-4">
-        {loading || !result ? (
-          <p className="py-5 text-sm text-[var(--muted)]" aria-live="polite">
-            Loading latency metrics...
-          </p>
-        ) : result.status === "error" ? (
-          <div className="flex min-h-28 items-center gap-3 rounded-[var(--radius-md)] bg-[var(--surface-raised)] px-4">
-            <Activity
-              aria-hidden="true"
-              size={19}
-              className="shrink-0 text-[var(--muted)]"
-            />
-            <p className="max-w-md text-sm leading-relaxed text-[var(--muted)]">
-              {failureMessage(result.code)}
-            </p>
-          </div>
-        ) : result.data.length === 0 ? (
-          <div className="flex min-h-32 flex-col items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--border-strong)] bg-[var(--surface-raised)] px-4 text-center">
-            <Activity
-              aria-hidden="true"
-              size={21}
-              className="text-[var(--muted)]"
-              strokeWidth={1.6}
-            />
-            <p className="mt-3 text-sm font-medium text-[var(--foreground)]">
-              No latency samples yet
-            </p>
-            <p className="mt-1 max-w-xs text-xs leading-relaxed text-[var(--muted)]">
-              Pipeline percentiles will appear here after the backend records
-              requests.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[430px] text-left">
-              <thead>
-                <tr className="text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                  <th scope="col" className="pb-3 font-medium">
-                    Stage
+      {loading || !result ? (
+        <p className="mt-4 text-sm text-[var(--muted)]" aria-live="polite">Loading the times.</p>
+      ) : result.status === "error" ? (
+        <p className="mt-4 text-sm text-[var(--muted-strong)]">The times could not be loaded.</p>
+      ) : result.data.length === 0 ? (
+        <p className="mt-4 text-sm text-[var(--muted-strong)]">No question has been asked yet.</p>
+      ) : (
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="text-[var(--muted)]">
+                <th scope="col" className="py-2 font-medium">Step</th>
+                <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">Times run</th>
+                <th scope="col" className="py-2 text-right font-medium">Usual</th>
+                <th scope="col" className="py-2 text-right font-medium">Slow</th>
+                <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">Slowest</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.data.map((metric) => (
+                <tr key={metric.stage} className="border-t border-[var(--border-strong)]">
+                  <th scope="row" className="py-2.5 pr-3 font-normal text-[var(--foreground)]">
+                    {steps[metric.stage] ?? metric.stage}
                   </th>
-                  <th scope="col" className="pb-3 text-right font-medium">
-                    Samples
-                  </th>
-                  <th scope="col" className="pb-3 text-right font-medium">
-                    p50
-                  </th>
-                  <th scope="col" className="pb-3 text-right font-medium">
-                    p95
-                  </th>
-                  <th scope="col" className="pb-3 text-right font-medium">
-                    p99
-                  </th>
+                  <td className="hidden py-2.5 text-right tabular-nums text-[var(--muted-strong)] sm:table-cell">{metric.count.toLocaleString("en-US")}</td>
+                  <td className="py-2.5 text-right font-medium tabular-nums text-[var(--foreground)]">{formatTime(metric.p50_ms)}</td>
+                  <td className="py-2.5 text-right tabular-nums text-[var(--muted-strong)]">{formatTime(metric.p95_ms)}</td>
+                  <td className="hidden py-2.5 text-right tabular-nums text-[var(--muted-strong)] sm:table-cell">{formatTime(metric.p99_ms)}</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)]">
-                {result.data.map((metric) => (
-                  <tr key={metric.stage}>
-                    <th
-                      scope="row"
-                      className="atlas-mono py-3 text-xs font-medium text-[var(--foreground)]"
-                    >
-                      {metric.stage}
-                    </th>
-                    <td className="py-3 text-right text-xs tabular-nums text-[var(--muted)]">
-                      {metric.count.toLocaleString()}
-                    </td>
-                    <td className="py-3 text-right text-xs tabular-nums text-[var(--foreground)]">
-                      {formatMilliseconds(metric.p50_ms)}
-                    </td>
-                    <td className="py-3 text-right text-xs tabular-nums text-[var(--muted-strong)]">
-                      {formatMilliseconds(metric.p95_ms)}
-                    </td>
-                    <td className="py-3 text-right text-xs tabular-nums text-[var(--muted)]">
-                      {formatMilliseconds(metric.p99_ms)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </Surface>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }

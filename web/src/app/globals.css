@@ -2,62 +2,82 @@
 
 :root {
   color-scheme: dark;
-  --background: #101211;
-  --foreground: #f0f2ef;
-  --surface: #181b19;
-  --surface-raised: #202421;
-  --surface-hover: #282d29;
-  --muted: #9aa29b;
-  --muted-strong: #c4cbc5;
-  --border: rgb(240 242 239 / 9%);
-  --border-strong: rgb(240 242 239 / 16%);
-  --control: #6d776f;
-  --primary: #83b99a;
-  --primary-strong: #b4dcc1;
-  --primary-soft: rgb(131 185 154 / 12%);
-  --evidence: #d9b875;
-  --evidence-soft: rgb(217 184 117 / 10%);
-  --warning: #c98a67;
-  --warning-soft: rgb(201 138 103 / 10%);
-  --destructive: #d99084;
-  --destructive-soft: rgb(217 144 132 / 10%);
-  --focus: #a6cbb3;
-  --shadow: rgb(0 0 0 / 24%);
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
+  /* Ground: a green-grey ink. Each step up is a little lighter. */
+  --background: #131714;
+  --surface: #1a1f1b;
+  --surface-raised: #222823;
+  --surface-hover: #2b322c;
+  --border: #2a312b;
+  --border-strong: #3a433c;
+  --control: #758178;
+  /* Text */
+  --foreground: #e9ede5;
+  --muted-strong: #c5cdc4;
+  --muted: #9ca89e;
+  /* Bottle green: actions and the current choice, nothing else */
+  --primary: #93c9a7;
+  --primary-strong: #b7dfc5;
+  --primary-soft: #213328;
+  --on-primary: #10231a;
+  --focus: #b7dfc5;
+  /* Ochre: wait or look here */
+  --warning: #e2b14e;
+  --warning-line: #b0862f;
+  --warning-soft: #30281a;
+  /* Brick red: it failed */
+  --destructive: #f0938c;
+  --destructive-line: #c4605a;
+  --destructive-soft: #381f1e;
+  /* Code */
+  --code: #0e1210;
+  --code-line: #2a312b;
+  --code-text: #dfe5dc;
+  --code-muted: #8c988e;
+  --code-keyword: #e2b14e;
+  --code-string: #a9d3a4;
+  --code-number: #eda28c;
+  --code-title: #9fd6cf;
+  --scrim: rgb(10 14 11 / 62%);
+  --shadow: 0 1px 2px rgb(5 8 6 / 40%);
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: Georgia, "Times New Roman", serif;
-  --font-mono: "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+  --font-mono: "Cascadia Mono", "SF Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --background: #f1f4f0;
-  --foreground: #1c211e;
-  --surface: #ffffff;
-  --surface-raised: #f7f8f6;
-  --surface-hover: #eef1ee;
-  --muted: #68716a;
-  --muted-strong: #424a44;
-  --border: rgb(28 33 30 / 11%);
-  --border-strong: rgb(28 33 30 / 18%);
-  --control: #7f8881;
-  --primary: #246b48;
-  --primary-strong: #165234;
-  --primary-soft: rgb(36 107 72 / 9%);
-  --evidence: #83601f;
-  --evidence-soft: rgb(148 109 37 / 10%);
-  --warning: #9a5c3d;
-  --warning-soft: rgb(154 92 61 / 10%);
-  --destructive: #a84f47;
-  --destructive-soft: rgb(168 79 71 / 9%);
-  --focus: #37664a;
-  --shadow: rgb(54 48 34 / 10%);
+  /* Ground: cool stone, cards are lighter paper */
+  --background: #eceee8;
+  --surface: #f8f9f5;
+  --surface-raised: #f1f3ed;
+  --surface-hover: #e3e7de;
+  --border: #d9ddd3;
+  --border-strong: #c3c9bd;
+  --control: #76817a;
+  --foreground: #1b221d;
+  --muted-strong: #3e4841;
+  --muted: #566159;
+  --primary: #1f5a3e;
+  --primary-strong: #15442e;
+  --primary-soft: #dbe7dc;
+  --on-primary: #f4f8f2;
+  --focus: #1f5a3e;
+  --warning: #7a5200;
+  --warning-line: #a87614;
+  --warning-soft: #f5e8c6;
+  --destructive: #a1262d;
+  --destructive-line: #b9444a;
+  --destructive-soft: #f5dedb;
+  --code: #1a211d;
+  --code-line: #323b35;
+  --scrim: rgb(27 34 29 / 45%);
+  --shadow: 0 1px 2px rgb(27 34 29 / 7%);
 }
 
 * {
@@ -113,18 +133,19 @@ button {
 }
 
 .atlas-display {
-  font-family: Georgia, "Times New Roman", serif;
-  letter-spacing: -0.025em;
+  font-family: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .atlas-mono {
-  font-family: "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+  font-family: var(--font-mono);
 }
 
 .chat-markdown pre code { font-family: var(--font-mono); font-size: .84rem; line-height: 1.6; }
 .chat-markdown > :first-child { margin-top: 0; }
 .chat-markdown > :last-child { margin-bottom: 0; }
-.chat-markdown h1, .chat-markdown h2, .chat-markdown h3 { color: var(--foreground); font-family: Georgia, "Times New Roman", serif; font-weight: 600; letter-spacing: -0.02em; }
+.chat-markdown h1, .chat-markdown h2, .chat-markdown h3 { color: var(--foreground); font-family: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif; font-weight: 600; letter-spacing: -0.01em; }
 .chat-markdown h1 { margin: 1.5rem 0 .75rem; font-size: 1.35rem; }
 .chat-markdown h2 { margin: 1.35rem 0 .65rem; font-size: 1.15rem; }
 .chat-markdown h3 { margin: 1.15rem 0 .55rem; font-size: 1rem; }
@@ -139,57 +160,8 @@ button {
 .chat-markdown th { background: var(--surface-raised); color: var(--foreground); font-weight: 600; }
 .chat-markdown th, .chat-markdown td { border-bottom: 1px solid var(--border); padding: .6rem .7rem; text-align: left; }
 .chat-markdown tr:last-child td { border-bottom: 0; }
-.chat-markdown .hljs-keyword, .chat-markdown .hljs-selector-tag { color: #9fbdff; }
-.chat-markdown .hljs-string, .chat-markdown .hljs-attr { color: #a8d7ae; }
-.chat-markdown .hljs-number, .chat-markdown .hljs-literal { color: #dfb37a; }
-.chat-markdown .hljs-title, .chat-markdown .hljs-function { color: #d1b7f2; }
-
-/* Markdown answer formatting */
-.markdown-answer {
-  overflow-wrap: anywhere;
-}
-
-.markdown-answer pre {
-  max-width: 100%;
-}
-
-.markdown-answer :not(pre) > code {
-  white-space: normal;
-}
-
-.markdown-answer .hljs-comment,
-.markdown-answer .hljs-quote {
-  color: #89958d;
-  font-style: italic;
-}
-
-.markdown-answer .hljs-keyword,
-.markdown-answer .hljs-selector-tag,
-.markdown-answer .hljs-literal {
-  color: #c792ea;
-}
-
-.markdown-answer .hljs-string,
-.markdown-answer .hljs-attr {
-  color: #c3e88d;
-}
-
-.markdown-answer .hljs-number,
-.markdown-answer .hljs-built_in {
-  color: #f78c6c;
-}
-
-.markdown-answer .hljs-title,
-.markdown-answer .hljs-function {
-  color: #82aaff;
-}
-
-.markdown-answer .hljs-variable,
-.markdown-answer .hljs-params {
-  color: #e6ece6;
-}
-
-.markdown-answer .hljs-type,
-.markdown-answer .hljs-class .hljs-title {
-  color: #ffcb6b;
-}
+.hljs-comment, .hljs-quote { color: var(--code-muted); font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal { color: var(--code-keyword); }
+.hljs-string, .hljs-attr { color: var(--code-string); }
+.hljs-number, .hljs-built_in, .hljs-type { color: var(--code-number); }
+.hljs-title, .hljs-function { color: var(--code-title); }

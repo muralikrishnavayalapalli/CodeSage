@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { FileSearch, X } from "lucide-react";
+import { X } from "lucide-react";
 import { AppSidebar, type WorkspaceSection } from "./app-sidebar";
 import { DashboardOverview } from "@/components/dashboard/dashboard-overview";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
@@ -18,7 +18,8 @@ import type {
   LatencyMetric,
   Repository,
 } from "@/components/dashboard/dashboard-types";
-import { Button } from "@/components/ui/primitives";
+import { IconButton } from "@/components/ui/primitives";
+import { cn } from "@/lib/utils";
 import { errorCode } from "@/lib/messages";
 
 type WorkspaceControls = {
@@ -116,23 +117,19 @@ export function ApplicationShell({
     return () => clearTimeout(timer);
   }, [connection, refresh, refreshing]);
 
-  const sidebar = (
-    <AppSidebar
-      repositories={repositoriesResource}
-      loading={loading}
-      activeRepository={activeRepository}
-      activeSection={activeSection}
-      onSelectRepository={(repository) => {
-        dispatch(selectRepository(repository.repo_name));
-        setNavigationOpen(false);
-      }}
-    />
-  );
+  const closeNavigation = () => setNavigationOpen(false);
 
   return (
-    <div className="atlas-shell min-h-screen text-[var(--foreground)]">
-      <div className="grid min-h-screen grid-cols-1 xl:grid-cols-[244px_minmax(0,1fr)_260px] 2xl:grid-cols-[252px_minmax(0,1fr)_280px]">
-        {sidebar}
+    <div className="atlas-shell min-h-dvh text-[var(--foreground)]">
+      <div
+        className={cn(
+          "grid min-h-dvh grid-cols-1",
+          inspectorContent
+            ? "xl:grid-cols-[220px_minmax(0,1fr)_280px]"
+            : "xl:grid-cols-[220px_minmax(0,1fr)]",
+        )}
+      >
+        <AppSidebar activeSection={activeSection} connection={connection} />
 
         {typeof children === "function"
           ? children({ onOpenNavigation, onOpenInspector })
@@ -143,132 +140,42 @@ export function ApplicationShell({
                 loading={loading}
                 refreshing={refreshing}
                 connection={connection}
+                selected={activeRepository?.repo_name ?? null}
+                onSelect={(name) => dispatch(selectRepository(name))}
                 onRefresh={refresh}
                 onOpenNavigation={onOpenNavigation}
-                onOpenInspector={onOpenInspector}
-                activeRepository={activeRepository}
-                onRefreshRepositories={refresh}
               />
             )}
 
-        <aside
-          aria-label="Contextual inspector"
-          className="sticky top-0 hidden h-screen flex-col border-l border-[var(--border)] bg-[var(--surface)] px-4 py-5 xl:flex"
-        >
-          <InspectorContent
-            activeRepository={activeRepository}
-            activeSection={activeSection}
+        {inspectorContent && (
+          <aside
+            aria-label="Sources"
+            className="sticky top-0 hidden h-dvh overflow-y-auto border-l border-[var(--border-strong)] px-5 py-7 xl:block"
           >
             {inspectorContent}
-          </InspectorContent>
-        </aside>
+          </aside>
+        )}
       </div>
 
       {navigationOpen && (
-        <DrawerBackdrop
-          onClose={() => setNavigationOpen(false)}
-          label="Repository navigation drawer"
-        >
-          <AppSidebar
-            drawer
-            repositories={repositoriesResource}
-            loading={loading}
-            activeRepository={activeRepository}
-            activeSection={activeSection}
-            onSelectRepository={(repository) => {
-              dispatch(selectRepository(repository.repo_name));
-              setNavigationOpen(false);
-            }}
-            onClose={() => setNavigationOpen(false)}
-          />
+        <DrawerBackdrop onClose={closeNavigation} label="Menu">
+          <AppSidebar drawer activeSection={activeSection} connection={connection} onClose={closeNavigation} />
         </DrawerBackdrop>
       )}
 
-      {inspectorOpen && (
-        <DrawerBackdrop
-          onClose={() => setInspectorOpen(false)}
-          label="Contextual inspector drawer"
-          alignRight
-        >
-          <aside
-            aria-label="Contextual inspector"
-            className="flex h-full w-[300px] flex-col border-l border-[var(--border)] bg-[var(--surface)] px-4 py-5"
-          >
-            <Button
-              onClick={() => setInspectorOpen(false)}
-              aria-label="Close contextual inspector"
-              className="mb-4 self-end"
-            >
-              <X aria-hidden="true" size={15} />
-            </Button>
-            <InspectorContent
-              activeRepository={activeRepository}
-              activeSection={activeSection}
-            >
-              {inspectorContent}
-            </InspectorContent>
-          </aside>
+      {inspectorOpen && inspectorContent && (
+        <DrawerBackdrop onClose={() => setInspectorOpen(false)} label="Sources" alignRight>
+          <div className="h-full w-[300px] overflow-y-auto border-l border-[var(--border-strong)] bg-[var(--surface)] px-5 py-4">
+            <div className="flex justify-end">
+              <IconButton onClick={() => setInspectorOpen(false)} aria-label="Close sources">
+                <X aria-hidden="true" size={16} />
+              </IconButton>
+            </div>
+            {inspectorContent}
+          </div>
         </DrawerBackdrop>
       )}
     </div>
-  );
-}
-
-function InspectorContent({
-  activeRepository,
-  activeSection,
-  children,
-}: {
-  activeRepository: Repository | null;
-  activeSection: WorkspaceSection;
-  children?: ReactNode;
-}) {
-  return (
-    <>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
-            {activeSection === "chat" ? "Codebase context" : "Context"}
-          </p>
-          <h2 className="atlas-display mt-2 text-base font-semibold text-[var(--foreground)]">
-            {activeSection === "chat" ? "Chat inspector" : "Inspector"}
-          </h2>
-        </div>
-        <span className="flex size-8 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] text-[var(--muted)]">
-          <FileSearch aria-hidden="true" size={15} />
-        </span>
-      </div>
-
-      {activeRepository ? (
-        <div className="mt-5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
-            Active repository
-          </p>
-          <p className="atlas-mono mt-2 break-all text-xs font-medium text-[var(--foreground)]">
-            {activeRepository.repo_name}
-          </p>
-          <p className="mt-2 text-xs text-[var(--muted)]">
-            {activeRepository.points.toLocaleString()} code chunks
-          </p>
-        </div>
-      ) : (
-        <div className="mt-5 flex min-h-40 flex-col items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--border-strong)] bg-[var(--surface-raised)] px-4 text-center">
-          <FileSearch
-            aria-hidden="true"
-            size={20}
-            className="text-[var(--muted)]"
-          />
-          <p className="mt-3 text-sm font-medium text-[var(--foreground)]">
-            No repository selected
-          </p>
-          <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
-            Select an indexed repository to establish codebase context.
-          </p>
-        </div>
-      )}
-
-      {children}
-    </>
   );
 }
 
@@ -288,7 +195,7 @@ function DrawerBackdrop({
       role="dialog"
       aria-label={label}
       aria-modal="true"
-      className="fixed inset-0 z-50 flex bg-black/45"
+      className="fixed inset-0 z-50 flex bg-[var(--scrim)]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

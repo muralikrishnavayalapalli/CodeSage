@@ -1,103 +1,55 @@
 import Link from "next/link";
-import {
-  Activity,
-  Code2,
-  Database,
-  LayoutDashboard,
-  MessageSquare,
-  X,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Code2, X } from "lucide-react";
+import { BackendStatus } from "@/components/dashboard/backend-status";
+import type { ConnectionState } from "@/components/dashboard/dashboard-types";
+import { IconButton } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 import { ThemeControl } from "./theme-control";
-import type {
-  DashboardResource,
-  Repository,
-} from "@/components/dashboard/dashboard-types";
-import { Button } from "@/components/ui/primitives";
 
 export type WorkspaceSection = "overview" | "chat";
 
-const navigation: {
-  label: string;
-  href: string;
-  icon: LucideIcon;
-  section?: WorkspaceSection;
-}[] = [
-  { label: "Overview", href: "/", icon: LayoutDashboard, section: "overview" },
-  { label: "Chat", href: "/chat", icon: MessageSquare, section: "chat" },
-  { label: "Repositories", href: "/#repositories", icon: Database },
-  { label: "Metrics", href: "/#metrics", icon: Activity },
+const navigation: { label: string; href: string; section?: WorkspaceSection }[] = [
+  { label: "Overview", href: "/", section: "overview" },
+  { label: "Chat", href: "/chat", section: "chat" },
+  { label: "Projects", href: "/#projects" },
+  { label: "Response times", href: "/#response-times" },
 ];
 
 export function AppSidebar({
-  repositories,
-  loading,
-  activeRepository,
-  activeSection = "overview",
-  onSelectRepository,
+  activeSection,
+  connection,
   onClose,
   drawer = false,
 }: {
-  repositories: DashboardResource<Repository[]> | null;
-  loading: boolean;
-  activeRepository: Repository | null;
-  activeSection?: WorkspaceSection;
-  onSelectRepository: (repository: Repository) => void;
+  activeSection: WorkspaceSection;
+  connection: ConnectionState;
   onClose?: () => void;
   drawer?: boolean;
 }) {
-  const repositoryItems =
-    repositories?.status === "success" ? repositories.data : [];
-
   return (
     <aside
-      aria-label="Repository navigation"
-      className={
-        drawer
-          ? "flex h-full w-[280px] flex-col border-r border-[var(--border)] bg-[var(--surface)] px-4 py-5"
-          : "sticky top-0 hidden h-screen w-[244px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)] px-4 py-5 xl:flex"
-      }
-    >
-      {drawer && (
-        <Button
-          onClick={onClose}
-          aria-label="Close repository navigation"
-          className="mb-4 self-end"
-        >
-          <X aria-hidden="true" size={15} />
-        </Button>
+      aria-label={drawer ? "Menu" : "Site"}
+      className={cn(
+        "flex-col border-r border-[var(--border-strong)] px-4 py-5",
+        drawer ? "flex h-full w-[270px] bg-[var(--surface)]" : "sticky top-0 hidden h-dvh xl:flex",
       )}
-      <Link
-        href="/"
-        aria-label="CodeSage workspace home"
-        onClick={onClose}
-        className="flex w-fit items-center gap-3 rounded-xl transition-opacity hover:opacity-80"
-      >
-        <span className="flex size-10 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--primary-soft)] text-[var(--primary)]">
-          <Code2 aria-hidden="true" size={20} strokeWidth={1.8} />
-        </span>
-        <span>
-          <span className="atlas-display block text-[15px] font-semibold text-[var(--foreground)]">
-            CodeSage
+    >
+      <div className="flex items-center justify-between">
+        <Link href="/" onClick={onClose} className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-2 py-1">
+          <span className="flex size-8 items-center justify-center rounded-[var(--radius-md)] bg-[var(--primary)] text-[var(--on-primary)]">
+            <Code2 aria-hidden="true" size={17} strokeWidth={2} />
           </span>
-          <span className="mt-0.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--muted)]">
-            Code intelligence
-          </span>
-        </span>
-      </Link>
-
-      <div className="mt-7 flex items-center justify-between lg:mt-10">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
-          Workspace
-        </p>
+          <span className="atlas-display text-lg font-semibold text-[var(--foreground)]">CodeSage</span>
+        </Link>
+        {drawer && (
+          <IconButton onClick={onClose} aria-label="Close menu">
+            <X aria-hidden="true" size={16} />
+          </IconButton>
+        )}
       </div>
 
-      <nav
-        aria-label="Workspace navigation"
-        className="mt-3 flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
-      >
-        {navigation.map(({ label, href, icon: Icon, section }) => {
+      <nav aria-label="Main" className="mt-8 grid gap-0.5">
+        {navigation.map(({ label, href, section }) => {
           const active = section === activeSection;
           return (
             <Link
@@ -106,74 +58,18 @@ export function AppSidebar({
               aria-current={active ? "page" : undefined}
               onClick={onClose}
               className={cn(
-                "flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
-                active
-                  ? "bg-[var(--surface-hover)] text-[var(--foreground)]"
-                  : "text-[var(--muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]",
+                "flex min-h-10 items-center rounded-[var(--radius-md)] px-3 text-sm transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]",
+                active ? "bg-[var(--surface-hover)] font-semibold text-[var(--foreground)]" : "text-[var(--muted-strong)]",
               )}
             >
-              <Icon
-                aria-hidden="true"
-                size={17}
-                strokeWidth={1.8}
-                className={active ? "text-[var(--primary)]" : ""}
-              />
-              <span>{label}</span>
+              {label}
             </Link>
           );
         })}
       </nav>
 
-      <div className="mt-6 min-h-0 overflow-y-auto border-t border-[var(--border)] pt-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
-          Repositories
-        </p>
-        <div className="mt-3 space-y-1">
-          {loading ? (
-            <p className="py-2 text-xs text-[var(--muted)]" aria-live="polite">
-              Loading repositories...
-            </p>
-          ) : repositories?.status === "error" ? (
-            <p className="text-xs leading-relaxed text-[var(--muted)]">
-              Repository data unavailable.
-            </p>
-          ) : repositoryItems.length === 0 ? (
-            <p className="text-xs leading-relaxed text-[var(--muted)]">
-              No repositories indexed.
-            </p>
-          ) : (
-            repositoryItems.map((repository) => {
-              const active =
-                activeRepository?.repo_name === repository.repo_name;
-              return (
-                <button
-                  type="button"
-                  key={repository.repo_name}
-                  aria-label={`Select ${repository.repo_name}`}
-                  aria-pressed={active}
-                  onClick={() => onSelectRepository(repository)}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-[var(--radius-md)] border px-2.5 py-2 text-left transition-colors",
-                    active
-                      ? "border-[var(--border-strong)] bg-[var(--surface-hover)]"
-                      : "border-transparent hover:border-[var(--border)] hover:bg-[var(--surface-raised)]",
-                  )}
-                >
-                  <span className="atlas-mono min-w-0 truncate text-xs text-[var(--foreground)]">
-                    {repository.repo_name}
-                  </span>
-                  <span className="text-[11px] tabular-nums text-[var(--muted)]">
-                    {repository.points}
-                  </span>
-                </button>
-              );
-            })
-          )}
-        </div>
-      </div>
-
-      <div className="mt-5 flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-3 lg:mt-auto">
-        <p className="text-xs font-medium text-[var(--muted-strong)]">Light or dark</p>
+      <div className="mt-auto flex items-center justify-between gap-2 pl-3">
+        <BackendStatus state={connection} />
         <ThemeControl />
       </div>
     </aside>

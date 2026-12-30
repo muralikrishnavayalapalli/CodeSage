@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, LoaderCircle, OctagonX, TriangleAlert } from "lucide-react";
-import { Button, Surface } from "@/components/ui/primitives";
+import { Check, GitBranch, LoaderCircle, OctagonX, TriangleAlert } from "lucide-react";
+import { Button, CardHeader, Surface } from "@/components/ui/primitives";
 import { toRepositoryUrl } from "@/lib/github-url";
 import { errorCode, errorMessage, formatDuration, jobProblem } from "@/lib/messages";
 import { cn } from "@/lib/utils";
@@ -53,7 +53,7 @@ function JobProgress({ job, onComplete }: { job: SavedJob; onComplete: () => voi
   const willRetry = status?.status === "queued" && Boolean(status.error);
 
   return (
-    <div className="mt-4 border-t border-[var(--border)] pt-4">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="atlas-mono min-w-0 break-all text-sm text-[var(--foreground)]">{job.repo_name}</p>
         <Button onClick={() => saveJob(null)} className="h-9">
@@ -67,7 +67,7 @@ function JobProgress({ job, onComplete }: { job: SavedJob; onComplete: () => voi
             <li
               key={label}
               aria-current={index === step ? "step" : undefined}
-              className={`flex items-center gap-1.5 border-t-2 pt-2 text-xs ${
+              className={`flex items-center gap-1.5 border-t-[3px] pt-2 text-sm ${
                 index <= step
                   ? "border-[var(--primary)] font-medium text-[var(--foreground)]"
                   : "border-[var(--border-strong)] text-[var(--muted)]"
@@ -182,19 +182,23 @@ export function RepositoryOnboarding({ onComplete }: { onComplete: () => void })
   }
 
   return (
-    <Surface as="section" aria-labelledby="add-repository-heading" id="add-project" className="min-w-0 scroll-mt-6 p-5 sm:p-6">
-      <h2 id="add-repository-heading" className="atlas-display text-xl font-semibold text-[var(--foreground)]">
-        Add a project
-      </h2>
+    <Surface as="section" aria-labelledby="add-repository-heading" id="add-project" className="min-w-0 scroll-mt-6">
+      <CardHeader
+        icon={GitBranch}
+        id="add-repository-heading"
+        title="Add a project"
+        text="CodeSage reads the code once, then you can ask"
+      />
+      <div className="px-5 py-5 sm:px-6">
 
       {job ? (
         <JobProgress key={job.job_id} job={job} onComplete={onComplete} />
       ) : config?.ingestion === false ? (
-        <p className="mt-4 text-sm leading-relaxed text-[var(--muted-strong)]">
+        <p className="text-sm leading-relaxed text-[var(--muted-strong)]">
           Adding projects is switched off in this demo. You can ask questions about the projects that are already indexed.
         </p>
       ) : (
-        <form onSubmit={submit} className="mt-4" noValidate>
+        <form onSubmit={submit} noValidate>
           <label htmlFor="github-repository-url" className="mb-2 block text-sm font-medium text-[var(--muted-strong)]">
             Address of a public GitHub project
           </label>
@@ -215,9 +219,9 @@ export function RepositoryOnboarding({ onComplete }: { onComplete: () => void })
               aria-invalid={Boolean(problem)}
               aria-describedby={problem ? "repository-url-error" : undefined}
               disabled={starting}
-              className="h-11 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--control)] bg-[var(--surface-raised)] px-3 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] sm:text-sm"
+              className="h-11 w-full min-w-0 shrink-0 rounded-[var(--radius-md)] border border-[var(--control)] bg-[var(--surface-raised)] px-3 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] sm:flex-1 sm:text-sm"
             />
-            <Button type="submit" disabled={starting} className="h-11">
+            <Button type="submit" variant="primary" disabled={starting} className="h-11 px-5">
               {starting && <LoaderCircle aria-hidden="true" size={14} className="animate-spin motion-reduce:animate-none" />}
               Add project
             </Button>
@@ -229,6 +233,7 @@ export function RepositoryOnboarding({ onComplete }: { onComplete: () => void })
           )}
         </form>
       )}
+      </div>
     </Surface>
   );
 }

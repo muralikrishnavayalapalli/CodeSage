@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Menu } from "lucide-react";
-import { AnswerSpecimen } from "./answer-specimen";
+import { Menu, MessageSquare, RefreshCw } from "lucide-react";
 import { MetricsSection } from "./metrics-section";
 import { RepositoryOnboarding } from "./repository-onboarding";
 import { RepositorySection } from "./repository-section";
 import type { ConnectionState, DashboardResource, LatencyMetric, Repository } from "./dashboard-types";
-import { Button, buttonClass } from "@/components/ui/primitives";
-import { exampleQuestions } from "@/lib/example-questions";
+import { Button, IconTile, buttonClass } from "@/components/ui/primitives";
+import { examples } from "@/lib/example-questions";
 import { setDraft } from "@/lib/features/composer/composerSlice";
 import { useAppDispatch } from "@/lib/hooks";
 import { useGetConfigQuery } from "@/lib/services/codesageApi";
@@ -49,78 +48,85 @@ export function DashboardOverview({
 
   return (
     <main className="min-w-0" aria-busy={loading}>
-      <div className="mx-auto w-full max-w-[1120px] px-4 pb-12 pt-4 sm:px-8 xl:pt-14">
+      <div className="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-4 sm:px-8 xl:pt-10">
         <Button onClick={onOpenNavigation} className="mb-6 xl:hidden">
-          <Menu aria-hidden="true" size={15} />
+          <Menu aria-hidden="true" size={16} />
           Menu
         </Button>
+
+        <header className="flex flex-col gap-6 border-b border-[var(--border-strong)] pb-7 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <h1 className="atlas-display text-[2.125rem] leading-[1.1] text-[var(--foreground)] sm:text-[2.5rem]">
+              Ask questions about any code project
+            </h1>
+            <p className="mt-3 max-w-[75ch] text-pretty text-base leading-relaxed text-[var(--muted-strong)]">
+              CodeSage searches the code, finds the right place and answers with the file and the lines.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2.5">
+            <Button onClick={onRefresh} disabled={refreshing} className="h-11">
+              <RefreshCw
+                aria-hidden="true"
+                size={16}
+                className={refreshing ? "animate-spin motion-reduce:animate-none" : ""}
+              />
+              Refresh
+            </Button>
+            {empty ? (
+              config?.ingestion && (
+                <a href="#add-project" className={buttonClass("primary", "h-11 px-5")}>
+                  Add the first project
+                </a>
+              )
+            ) : (
+              <Link href="/chat" className={buttonClass("primary", "h-11 px-5")}>
+                <MessageSquare aria-hidden="true" size={16} />
+                Open chat
+              </Link>
+            )}
+          </div>
+        </header>
 
         {notice && (
           <p
             role="alert"
-            className="mb-8 rounded-[var(--radius-md)] border border-[var(--warning-line)] bg-[var(--warning-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--foreground)]"
+            className="mt-6 rounded-[var(--radius-md)] border border-[var(--warning-line)] bg-[var(--warning-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--foreground)]"
           >
             {notice}
           </p>
         )}
 
-        <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)]">
-          <div className="min-w-0">
-            <h1 className="atlas-display text-[2.25rem] font-semibold leading-[1.08] text-[var(--foreground)] sm:text-[2.9rem]">
-              Ask questions about any code project
-            </h1>
-            <p className="mt-4 max-w-[46ch] text-[1.0625rem] leading-relaxed text-[var(--muted-strong)]">
-              CodeSage searches the code, finds the right place and answers with the file and the lines. If the code has no answer, it should say so.
-            </p>
-
-            {empty ? (
-              config?.ingestion && (
-                <a href="#add-project" className={buttonClass("primary", "mt-7 h-12 px-6 text-base")}>
-                  Add the first project
-                </a>
-              )
-            ) : (
-              <>
-                <Link href="/chat" className={buttonClass("primary", "mt-7 h-12 px-6 text-base")}>
-                  Open chat
+        {!empty && (
+          <ul aria-label="Example questions" className="mt-6 grid gap-4 md:grid-cols-3">
+            {examples.map(({ question, hint, icon }) => (
+              <li key={question}>
+                <Link
+                  href="/chat"
+                  aria-label={question}
+                  onClick={() => dispatch(setDraft(question))}
+                  className="flex h-full items-center gap-3.5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)] transition-colors hover:border-[var(--primary)] sm:p-5"
+                >
+                  <IconTile icon={icon} />
+                  <span className="min-w-0">
+                    <span className="block font-semibold leading-snug text-[var(--foreground)]">{question}</span>
+                    <span className="mt-0.5 block text-sm leading-snug text-[var(--muted)]">{hint}</span>
+                  </span>
                 </Link>
-                <p id="examples" className="mt-8 text-sm text-[var(--muted)]">Or start with an example</p>
-                <ul aria-label="Example questions" className="mt-1">
-                  {exampleQuestions.map((question) => (
-                    <li key={question} className="border-b border-[var(--border-strong)] last:border-0">
-                      <Link
-                        href="/chat"
-                        onClick={() => dispatch(setDraft(question))}
-                        className="flex min-h-11 items-center text-[0.9375rem] font-medium text-[var(--primary)] underline-offset-4 hover:text-[var(--primary-strong)] hover:underline"
-                      >
-                        {question}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-          <AnswerSpecimen />
-        </div>
+              </li>
+            ))}
+          </ul>
+        )}
 
-        <div className="mt-14 grid items-start gap-5 lg:grid-cols-2">
-          <RepositorySection
-            result={repositories}
-            loading={loading}
-            refreshing={refreshing}
-            selected={selected}
-            onSelect={onSelect}
-            onRefresh={onRefresh}
-          />
+        <div className={empty ? "mt-6" : "mt-4"}>
           <RepositoryOnboarding onComplete={onRefresh} />
         </div>
 
-        <div className="mt-14">
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <RepositorySection result={repositories} loading={loading} selected={selected} onSelect={onSelect} />
           <MetricsSection result={metrics} loading={loading} />
         </div>
 
-        <footer className="mt-14 border-t border-[var(--border-strong)] pt-4 text-sm text-[var(--muted)]">
+        <footer className="mt-8 text-sm text-[var(--muted)]">
           A demo on free plans. All visitors share the same projects and daily limits.
         </footer>
       </div>

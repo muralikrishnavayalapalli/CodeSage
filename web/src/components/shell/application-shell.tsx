@@ -125,8 +125,8 @@ export function ApplicationShell({
         className={cn(
           "grid min-h-dvh grid-cols-1",
           inspectorContent
-            ? "xl:grid-cols-[220px_minmax(0,1fr)_280px]"
-            : "xl:grid-cols-[220px_minmax(0,1fr)]",
+            ? "xl:grid-cols-[240px_minmax(0,1fr)_300px]"
+            : "xl:grid-cols-[240px_minmax(0,1fr)]",
         )}
       >
         <AppSidebar activeSection={activeSection} connection={connection} />
@@ -150,7 +150,7 @@ export function ApplicationShell({
         {inspectorContent && (
           <aside
             aria-label="Sources"
-            className="sticky top-0 hidden h-dvh overflow-y-auto border-l border-[var(--border-strong)] px-5 py-7 xl:block"
+            className="sticky top-0 hidden h-dvh overflow-y-auto border-l border-[var(--border)] bg-[var(--surface)] px-5 py-7 xl:block"
           >
             {inspectorContent}
           </aside>

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ChatPage from "@/app/chat/page";
@@ -34,7 +34,7 @@ describe("Overview", () => {
     fireEvent.click(example);
     cleanup();
     await open(<ChatPage />);
-    expect(screen.getByLabelText("Question")).toHaveValue(example.textContent);
+    expect(screen.getByLabelText("Question")).toHaveValue(example.getAttribute("aria-label"));
     expect(vi.mocked(fetch).mock.calls.some(([input]) => (input as Request).url.endsWith("/chat"))).toBe(false);
   });
 
@@ -47,6 +47,14 @@ describe("Overview", () => {
     await open(<ChatPage />);
     expect(screen.getAllByText(/owner\/second/)).toHaveLength(1);
     expect(screen.getByLabelText("Project")).toHaveValue("owner/second");
+  });
+
+  it("loads the projects again with Refresh", async () => {
+    await open(<ApplicationShell />);
+    const loads = () => vi.mocked(fetch).mock.calls.filter(([input]) => (input as Request).url.endsWith("/repos")).length;
+    const before = loads();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(loads()).toBe(before + 1));
   });
 
   it("shows the side panel only in the chat", async () => {

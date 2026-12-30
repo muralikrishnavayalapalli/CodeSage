@@ -12,8 +12,7 @@ describe("Dashboard components", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Online");
   });
 
-  it("renders indexed repositories and invokes refresh", () => {
-    const onRefresh = vi.fn();
+  it("lists the projects and selects one", () => {
     const onSelect = vi.fn();
     const repositories: Repository[] = [
       { repo_name: "owner/repo-a", points: 42 },
@@ -26,7 +25,6 @@ describe("Dashboard components", () => {
         loading={false}
         selected="owner/repo-a"
         onSelect={onSelect}
-        onRefresh={onRefresh}
       />,
     );
 
@@ -36,11 +34,7 @@ describe("Dashboard components", () => {
     expect(screen.getByText("owner/repo-a")).toBeInTheDocument();
     expect(screen.getByText("42 pieces of code")).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Refresh projects" }),
-    );
 
-    expect(onRefresh).toHaveBeenCalledOnce();
     expect(screen.getByRole("radio", { name: /repo-a/ })).toBeChecked();
     fireEvent.click(screen.getByRole("radio", { name: /repo-b/ }));
     expect(onSelect).toHaveBeenCalledWith("owner/repo-b");

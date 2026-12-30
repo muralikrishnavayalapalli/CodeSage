@@ -7,6 +7,7 @@ import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import {
   ArrowUp,
+  Code2,
   Check,
   Copy,
   LoaderCircle,
@@ -23,8 +24,8 @@ import {
   type ChatResponse,
   type ChatSource,
 } from "@/lib/services/codesageApi";
-import { Button } from "@/components/ui/primitives";
-import { exampleQuestions } from "@/lib/example-questions";
+import { Button, IconTile } from "@/components/ui/primitives";
+import { examples } from "@/lib/example-questions";
 import { selectDraft, setDraft } from "@/lib/features/composer/composerSlice";
 import { cn } from "@/lib/utils";
 import { errorMessage, isTemporary } from "@/lib/messages";
@@ -315,13 +316,16 @@ export function ChatWorkspace({
 
   return (
     <main className="min-w-0">
-      <div className="mx-auto flex h-dvh w-full max-w-[860px] min-w-0 flex-col px-4 pt-4 sm:px-8 xl:pt-7">
-        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-[var(--border-strong)] pb-4">
+      <div className="mx-auto flex h-dvh w-full max-w-[960px] min-w-0 flex-col px-4 pt-4 sm:px-8 xl:pt-7">
+        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-[var(--border-strong)] pb-4">
           <div className="flex items-center gap-2">
             <Button onClick={onOpenNavigation} aria-label="Open menu" className="size-10 px-0 xl:hidden">
               <Menu size={16} aria-hidden="true" />
             </Button>
-            <h1 className="atlas-display text-2xl font-semibold text-[var(--foreground)]">Chat</h1>
+            <div>
+              <h1 className="atlas-display text-2xl leading-tight text-[var(--foreground)] sm:text-[1.75rem]">Chat</h1>
+              <p className="mt-0.5 hidden text-sm text-[var(--muted)] sm:block">Ask in your own words, one project at a time</p>
+            </div>
           </div>
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-[380px]">
             <label htmlFor="repository-select" className="sr-only text-sm text-[var(--muted-strong)] sm:not-sr-only">
@@ -362,21 +366,26 @@ export function ChatWorkspace({
             <div className="flex min-h-full flex-col justify-end pb-2">
               {activeRepository ? (
                 <>
-                  <h2 className="atlas-display text-[1.75rem] font-semibold leading-tight text-[var(--foreground)]">
+                  <h2 className="atlas-display text-[1.75rem] leading-tight text-[var(--foreground)]">
                     What would you like to understand?
                   </h2>
-                  <ul aria-label="Example questions" className="mt-4">
-                    {exampleQuestions.map((question) => (
-                      <li key={question} className="border-t border-[var(--border-strong)]">
+                  <ul aria-label="Example questions" className="mt-5 grid gap-3 md:grid-cols-3">
+                    {examples.map(({ question, hint, icon }) => (
+                      <li key={question}>
                         <button
                           type="button"
+                          aria-label={question}
                           onClick={() => {
                             setInput(question);
                             document.getElementById("question-input")?.focus();
                           }}
-                          className="min-h-11 w-full text-left text-[0.9375rem] font-medium text-[var(--primary)] underline-offset-4 outline-offset-[-2px] hover:text-[var(--primary-strong)] hover:underline"
+                          className="flex h-full w-full items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 text-left shadow-[var(--shadow)] transition-colors hover:border-[var(--primary)] md:flex-col md:items-start"
                         >
-                          {question}
+                          <IconTile icon={icon} />
+                          <span>
+                            <span className="block font-semibold leading-snug text-[var(--foreground)]">{question}</span>
+                            <span className="mt-0.5 block text-sm leading-snug text-[var(--muted)]">{hint}</span>
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -384,7 +393,7 @@ export function ChatWorkspace({
                 </>
               ) : (
                 <>
-                  <h2 className="atlas-display text-[1.75rem] font-semibold leading-tight text-[var(--foreground)]">
+                  <h2 className="atlas-display text-[1.75rem] leading-tight text-[var(--foreground)]">
                     {repositoryLoading
                       ? "Loading the projects"
                       : loadError
@@ -406,24 +415,32 @@ export function ChatWorkspace({
               )}
             </div>
           ) : (
-            <div className="grid gap-8">
+            <div className="grid gap-5">
               {shown.map((message, index) =>
                 message.role === "user" ? (
                   <article key={index} ref={index === lastQuestion ? lastQuestionRef : undefined} aria-label="Your question">
-                    <p className="ml-auto w-fit max-w-[min(100%,56ch)] whitespace-pre-wrap break-words rounded-[var(--radius-lg)] bg-[var(--primary-soft)] px-4 py-3 text-[0.9375rem] leading-relaxed text-[var(--foreground)]">
+                    <p className="ml-auto w-fit max-w-[min(100%,56ch)] whitespace-pre-wrap break-words rounded-[var(--radius-lg)] bg-[var(--accent-solid)] px-4 py-3 text-[0.9375rem] leading-relaxed text-[var(--on-accent)]">
                       {message.content}
                     </p>
                   </article>
                 ) : (
-                  <article key={index} aria-label="Answer" className="min-w-0">
-                    <AssistantAnswer content={message.content} />
-                    <div className="mt-3 flex items-center gap-2 text-sm text-[var(--muted)]">
-                      {message.source && <span>{sourceLabels[message.source]}</span>}
+                  <article
+                    key={index}
+                    aria-label="Answer"
+                    className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)]"
+                  >
+                    <div className="flex items-center gap-2.5 border-b border-[var(--border)] py-2 pl-4 pr-2 text-sm sm:pl-5">
+                      <IconTile icon={Code2} className="size-8" />
+                      <span className="font-semibold text-[var(--foreground)]">CodeSage</span>
+                      <span className="ml-auto text-[var(--muted)]">{message.source && sourceLabels[message.source]}</span>
                       <CopyButton
                         text={message.content}
                         label="Copy answer"
-                        className="inline-flex size-9 items-center justify-center rounded-[var(--radius-md)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
+                        className="inline-flex size-9 items-center justify-center rounded-[var(--radius-md)] text-[var(--muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                       />
+                    </div>
+                    <div className="px-4 py-4 sm:px-5">
+                      <AssistantAnswer content={message.content} />
                     </div>
                   </article>
                 ),
@@ -467,7 +484,7 @@ export function ChatWorkspace({
 
           <form
             onSubmit={submitForm}
-            className="rounded-[var(--radius-lg)] border border-[var(--control)] bg-[var(--surface)] p-2 focus-within:border-[var(--focus)] focus-within:ring-1 focus-within:ring-[var(--focus)]"
+            className="rounded-[var(--radius-lg)] border border-[var(--control)] bg-[var(--surface)] p-2 shadow-[var(--shadow)] focus-within:border-[var(--focus)] focus-within:ring-1 focus-within:ring-[var(--focus)]"
           >
             <textarea
               id="question-input"

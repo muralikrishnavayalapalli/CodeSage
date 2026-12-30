@@ -20,17 +20,17 @@ function Sources({ latest }: { latest: LatestAnswer | null }) {
 
   return (
     <>
-      <h2 className="atlas-display text-xl font-semibold text-[var(--foreground)]">Sources</h2>
+      <h2 className="atlas-display text-lg text-[var(--foreground)]">Sources</h2>
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted-strong)]">
         {latest ? origins[latest.source] : "The files and lines of an answer appear here, so you can check it."}
       </p>
       {references.length > 0 ? (
-        <ul aria-label="Files in the last answer" className="mt-5 border-b border-[var(--border-strong)]">
+        <ul aria-label="Files in the last answer" className="mt-5 grid gap-2.5">
           {references.map((reference) => {
             const [path, lines] = reference.split(/:(?=\d)/);
             const cut = path.lastIndexOf("/") + 1;
             return (
-              <li key={reference} title={reference} className="border-t border-[var(--border-strong)] py-3">
+              <li key={reference} title={reference} className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] px-3.5 py-3">
                 <p className="atlas-mono break-words text-[13px] font-medium leading-5 text-[var(--foreground)]">{path.slice(cut)}</p>
                 <p className="mt-0.5 break-words text-[13px] leading-5 text-[var(--muted)]">
                   {cut > 0 && `${path.slice(0, cut - 1)}, `}

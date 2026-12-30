@@ -33,10 +33,12 @@ const surfaces = ["background", "surface", "surface-raised", "surface-hover"];
 const text: [string, string][] = [
   ...["foreground", "muted-strong", "muted"].flatMap((ink) => surfaces.map((ground): [string, string] => [ink, ground])),
   ...["primary", "warning", "destructive"].flatMap((ink) => ["background", "surface", "surface-raised"].map((ground): [string, string] => [ink, ground])),
-  ["on-primary", "primary"],
-  ["on-primary", "primary-strong"],
   ["primary-strong", "primary-soft"],
   ["foreground", "primary-soft"],
+  ["muted-strong", "primary-soft"],
+  ["on-accent", "accent-solid"],
+  ["on-accent", "accent-hover"],
+  ...["nav-text", "nav-muted"].flatMap((ink) => ["nav", "nav-hover"].map((ground): [string, string] => [ink, ground])),
   ["foreground", "warning-soft"],
   ["warning", "warning-soft"],
   ["foreground", "destructive-soft"],
@@ -46,6 +48,8 @@ const text: [string, string][] = [
 const shapes: [string, string][] = ["control", "focus", "warning-line", "destructive-line"].flatMap((line) =>
   ["background", "surface", "surface-raised"].map((ground): [string, string] => [line, ground]),
 );
+
+shapes.push(["nav-mark", "nav"]);
 
 describe.each(Object.entries(themes))("%s palette", (_name, theme) => {
   it.each(text)("has readable text: %s on %s", (ink, ground) => {
@@ -58,11 +62,11 @@ describe.each(Object.entries(themes))("%s palette", (_name, theme) => {
     const apart = Math.abs(hue(theme.warning) - hue(theme.destructive));
     expect(Math.min(apart, 360 - apart)).toBeGreaterThanOrEqual(35);
   });
-  it("has no pure black or white, and no blue or purple", () => {
+  it("has no pure black or white, and no purple", () => {
     for (const [name, hex] of Object.entries(theme)) {
       expect(["#000000", "#ffffff"], name).not.toContain(hex);
       const strong = Math.max(...channels(hex)) - Math.min(...channels(hex)) > 0.12;
-      if (strong) expect(hue(hex) < 190 || hue(hex) > 330, `${name} ${hex}`).toBe(true);
+      if (strong) expect(hue(hex) < 230 || hue(hex) > 330, `${name} ${hex}`).toBe(true);
     }
   });
 });

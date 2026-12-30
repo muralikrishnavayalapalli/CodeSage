@@ -1,3 +1,5 @@
+import { Gauge } from "lucide-react";
+import { CardHeader, Surface } from "@/components/ui/primitives";
 import type { DashboardResource, LatencyMetric } from "./dashboard-types";
 
 const steps: Record<string, string> = {
@@ -28,23 +30,20 @@ export function MetricsSection({
   result: DashboardResource<LatencyMetric[]> | null;
   loading: boolean;
 }) {
-  return (
-    <section id="response-times" aria-labelledby="response-times-heading" className="min-w-0">
-      <h2 id="response-times-heading" className="atlas-display text-xl font-semibold text-[var(--foreground)]">
-        Response times
-      </h2>
-      <p className="mt-1 max-w-[62ch] text-sm leading-relaxed text-[var(--muted)]">
-        How long each step took since the server last started.
-      </p>
+  const longest = Math.max(1, ...(result?.status === "success" ? result.data.map((metric) => metric.p50_ms) : []));
 
+  return (
+    <Surface as="section" id="response-times" aria-labelledby="response-times-heading" className="min-w-0 scroll-mt-6">
+      <CardHeader icon={Gauge} id="response-times-heading" title="Response times" text="Since the server last started" />
+      <div className="px-5 py-5 sm:px-6">
       {loading || !result ? (
-        <p className="mt-4 text-sm text-[var(--muted)]" aria-live="polite">Loading the times.</p>
+        <p className="text-sm text-[var(--muted)]" aria-live="polite">Loading the times.</p>
       ) : result.status === "error" ? (
-        <p className="mt-4 text-sm text-[var(--muted-strong)]">The times could not be loaded.</p>
+        <p className="text-sm text-[var(--muted-strong)]">The times could not be loaded.</p>
       ) : result.data.length === 0 ? (
-        <p className="mt-4 text-sm text-[var(--muted-strong)]">No question has been asked yet.</p>
+        <p className="text-sm text-[var(--muted-strong)]">No question has been asked yet.</p>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <div className="-mt-2 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="text-[var(--muted)]">
@@ -57,9 +56,15 @@ export function MetricsSection({
             </thead>
             <tbody>
               {result.data.map((metric) => (
-                <tr key={metric.stage} className="border-t border-[var(--border-strong)]">
+                <tr key={metric.stage} className="border-t border-[var(--border)]">
                   <th scope="row" className="py-2.5 pr-3 font-normal text-[var(--foreground)]">
                     {steps[metric.stage] ?? metric.stage}
+                    <span aria-hidden="true" className="mt-1.5 block h-1.5 max-w-40 overflow-hidden rounded-full bg-[var(--surface-hover)]">
+                      <span
+                        className="block h-full rounded-full bg-[var(--primary)]"
+                        style={{ width: `${Math.max(3, (metric.p50_ms / longest) * 100)}%` }}
+                      />
+                    </span>
                   </th>
                   <td className="hidden py-2.5 text-right tabular-nums text-[var(--muted-strong)] sm:table-cell">{metric.count.toLocaleString("en-US")}</td>
                   <td className="py-2.5 text-right font-medium tabular-nums text-[var(--foreground)]">{formatTime(metric.p50_ms)}</td>
@@ -71,6 +76,7 @@ export function MetricsSection({
           </table>
         </div>
       )}
-    </section>
+      </div>
+    </Surface>
   );
 }

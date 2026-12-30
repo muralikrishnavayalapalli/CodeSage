@@ -43,6 +43,7 @@ export function ThemeControl() {
   return (
     <IconButton
       onClick={toggleTheme}
+      className="text-[var(--nav-muted)] hover:bg-[var(--nav-hover)] hover:text-[var(--nav-text)]"
       aria-label={theme ? `Switch to ${target} theme` : "Switch theme"}
       title={theme ? `Switch to ${target} theme` : "Switch theme"}
     >

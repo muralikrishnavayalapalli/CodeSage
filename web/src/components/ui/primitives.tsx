@@ -8,7 +8,7 @@ export function Button({ className, type = "button", ...props }: ButtonProps) {
     <button
       type={type}
       className={cn(
-        "inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface-hover)] disabled:cursor-wait disabled:opacity-50",
+        "inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3.5 text-sm font-medium text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
@@ -64,7 +64,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--border)] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em]",
+        "inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--border)] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.12em]",
         className,
       )}
     >
@@ -84,7 +84,7 @@ export function SectionHeading({
 }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
         {eyebrow}
       </p>
       <h2

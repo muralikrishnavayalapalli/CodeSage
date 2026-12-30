@@ -32,7 +32,7 @@ describe("Dashboard components", () => {
       screen.getByRole("heading", { name: "Repositories" }),
     ).toBeInTheDocument();
     expect(screen.getByText("owner/repo-a")).toBeInTheDocument();
-    expect(screen.getByText("42 stored points")).toBeInTheDocument();
+    expect(screen.getByText("42 code chunks")).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Refresh repositories" }),

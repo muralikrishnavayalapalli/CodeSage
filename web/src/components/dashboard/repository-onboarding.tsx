@@ -1,258 +1,233 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
-import { GitBranch, LoaderCircle, Plus, RefreshCw } from "lucide-react";
+import { Check, GitBranch, LoaderCircle, Plus, TriangleAlert } from "lucide-react";
 import { Button, Surface } from "@/components/ui/primitives";
+import { toRepositoryUrl } from "@/lib/github-url";
+import { errorCode, errorMessage, formatDuration, jobProblem } from "@/lib/messages";
+import { saveJob, useSavedJob, type SavedJob } from "@/lib/saved-job";
 import {
+  useGetConfigQuery,
   useGetIngestionStatusQuery,
   useStartIngestionMutation,
+  type IngestStatus,
 } from "@/lib/services/codesageApi";
 
-type AcceptedJob = {
-  job_id: string;
-  repo_name: string;
-};
+const RUNNING_INTERVAL_MS = 4_000;
+const WAITING_INTERVAL_MS = 15_000; // a job can wait for hours, so ask less often
 
-const POLL_INTERVAL_MS = 1500;
+const STEPS = ["Waiting", "Indexing", "Ready"];
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+function stepOf(status: IngestStatus["status"] | undefined): number {
+  if (status === "done") return 3;
+  return status === "running" ? 1 : 0;
 }
 
-function isGitHubRepositoryUrl(value: string): boolean {
-  try {
-    const url = new URL(value.trim());
-    const segments = url.pathname.split("/").filter(Boolean);
-    return (
-      url.protocol === "https:" &&
-      url.hostname === "github.com" &&
-      !url.username &&
-      !url.password &&
-      segments.length === 2
-    );
-  } catch {
-    return false;
-  }
-}
+function JobProgress({ job, onComplete }: { job: SavedJob; onComplete: () => void }) {
+  const [finished, setFinished] = useState(false);
+  const [waiting, setWaiting] = useState(true);
+  // currentData belongs to this job. data could still hold the job before it.
+  const { currentData: status, error } = useGetIngestionStatusQuery(job.job_id, {
+    pollingInterval: finished ? 0 : waiting ? WAITING_INTERVAL_MS : RUNNING_INTERVAL_MS,
+    skipPollingIfUnfocused: true,
+    refetchOnFocus: !finished,
+    refetchOnMountOrArgChange: true,
+  });
+  const unknown = Boolean(error) && (error as { status?: unknown }).status === 404;
+  const isFinished = unknown || status?.status === "done" || status?.status === "error";
+  const isWaiting = status ? status.status === "queued" : false;
+  if (isFinished !== finished) setFinished(isFinished);
+  if (isWaiting !== waiting) setWaiting(isWaiting);
 
-function ingestionError(value: unknown, status: number): string {
-  if (isRecord(value) && value.error === "BFF_DISABLED") {
-    return "Repository ingestion is disabled by server configuration.";
-  }
-  if (isRecord(value) && value.error === "INGESTION_DISABLED") {
-    return "Ingestion is disabled by the independent server-side ingestion setting.";
-  }
-  if (status === 400) {
-    return "The server rejected this repository URL. Check that the repository is public and the URL is valid.";
-  }
-  return "Could not start repository ingestion. Check the service and try again.";
-}
-
-export function RepositoryOnboarding({
-  onComplete,
-}: {
-  onComplete: () => void;
-}) {
-  const [repoUrl, setRepoUrl] = useState("");
-  const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
-  const [job, setJob] = useState<AcceptedJob | null>(null);
-  const [starting, setStarting] = useState(false);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [requestError, setRequestError] = useState<string | null>(null);
-  const [pollError, setPollError] = useState(false);
-  const completedJobRef = useRef<string | null>(null);
-
-  const [startIngestion] = useStartIngestionMutation();
-  const jobId = job?.job_id ?? "";
-  const { data: statusData, refetch: refetchStatus } = useGetIngestionStatusQuery(
-    jobId,
-    { skip: !jobId },
-  );
-
+  const reported = useRef(false);
   useEffect(() => {
-    if (!jobId || !statusData) return;
-
-    if (statusData.status === "done") {
-      if (completedJobRef.current !== jobId) {
-        completedJobRef.current = jobId;
-        onComplete();
-      }
-      return;
+    if (status?.status === "done" && !reported.current) {
+      reported.current = true;
+      onComplete();
     }
+  }, [status?.status, onComplete]);
 
-    if (statusData.status === "error") return;
+  const step = stepOf(status?.status);
+  const failed = status?.status === "error" || unknown;
+  const willRetry = status?.status === "queued" && Boolean(status.error);
 
-    let active = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+  return (
+    <div className="mt-5 border-t border-[var(--border)] pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="atlas-mono min-w-0 break-all text-sm text-[var(--foreground)]">{job.repo_name}</p>
+        <Button onClick={() => saveJob(null)} className="h-9">
+          {isFinished ? "Close" : "Add another project"}
+        </Button>
+      </div>
 
-    async function poll(): Promise<void> {
-      try {
-        setPollError(false);
-        await refetchStatus();
-      } catch {
-        if (!active) return;
-        setPollError(true);
-      }
-      if (active) {
-        timer = setTimeout(() => void poll(), POLL_INTERVAL_MS);
-      }
-    }
+      {!failed && (
+        <ol className="mt-4 grid grid-cols-3 gap-2" aria-label="Progress">
+          {STEPS.map((label, index) => (
+            <li
+              key={label}
+              aria-current={index === step ? "step" : undefined}
+              className={`flex items-center gap-1.5 border-t-2 pt-2 text-xs ${
+                index <= step
+                  ? "border-[var(--primary)] font-medium text-[var(--foreground)]"
+                  : "border-[var(--border-strong)] text-[var(--muted)]"
+              }`}
+            >
+              {index < step ? (
+                <Check aria-hidden="true" size={13} className="text-[var(--primary)]" />
+              ) : index === step ? (
+                <LoaderCircle aria-hidden="true" size={13} className="animate-spin text-[var(--primary)] motion-reduce:animate-none" />
+              ) : null}
+              {label}
+            </li>
+          ))}
+        </ol>
+      )}
 
-    void poll();
-    return () => {
-      active = false;
-      if (timer) clearTimeout(timer);
-    };
-  }, [jobId, statusData, refetchStatus, onComplete]);
+      <div aria-live="polite" className="mt-3 text-sm leading-relaxed text-[var(--muted-strong)]">
+        {unknown ? (
+          <p>This job is no longer known to the server. Add the project again.</p>
+        ) : !status ? (
+          <p>Asking for the status…</p>
+        ) : status.status === "queued" && !willRetry ? (
+          <p>
+            Waiting for the worker. On the free plan it starts only every few hours, unless it is
+            started by hand. You can close this page, the job is saved.
+          </p>
+        ) : status.status === "running" ? (
+          <p>{status.stage}</p>
+        ) : status.status === "done" ? (
+          <p>
+            Ready
+            {status.chunks_stored !== null && `, ${status.chunks_stored.toLocaleString()} code chunks stored`}. Select
+            the project and open the chat.
+          </p>
+        ) : null}
+      </div>
+
+      {(willRetry || status?.status === "error") && (
+        <div
+          role="alert"
+          className="mt-3 flex gap-2.5 rounded-[var(--radius-md)] border border-[var(--warning)] bg-[var(--warning-soft)] px-3.5 py-3 text-sm leading-relaxed text-[var(--foreground)]"
+        >
+          <TriangleAlert aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-[var(--warning)]" />
+          <div className="min-w-0">
+            <p>{jobProblem(status.error ?? "")}</p>
+            <p className="mt-1">
+              {willRetry
+                ? `That was try ${status.attempts ?? 1} of ${status.max_attempts ?? 3}. The job stays in the queue and runs again with the next worker start.`
+                : "All tries are used. Add the project again when the problem is solved."}
+            </p>
+            {status.error && (
+              <details className="mt-2 text-xs text-[var(--muted-strong)]">
+                <summary className="cursor-pointer">Technical details</summary>
+                <p className="atlas-mono mt-1 break-words">{status.error.slice(0, 300)}</p>
+              </details>
+            )}
+          </div>
+        </div>
+      )}
+
+      {status && !failed && (
+        <p className="mt-3 text-xs text-[var(--muted)]">
+          {isWaiting ? "Waiting for" : status.status === "done" ? "Took" : "Running for"} {formatDuration(status.elapsed_s)}
+        </p>
+      )}
+      {Boolean(error) && !unknown && (
+        <p className="mt-2 text-xs text-[var(--warning)]">
+          The status can&apos;t be loaded right now. This page tries again by itself.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function RepositoryOnboarding({ onComplete }: { onComplete: () => void }) {
+  const [repoUrl, setRepoUrl] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const job = useSavedJob();
+  const { data: config } = useGetConfigQuery();
+  const [startIngestion, { isLoading: starting }] = useStartIngestionMutation();
 
   async function submit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    const normalizedUrl = repoUrl.trim();
-    setValidationError(null);
-    setRequestError(null);
-    if (!isGitHubRepositoryUrl(normalizedUrl)) {
-      setValidationError(
-        "Use a GitHub repository URL in the form https://github.com/owner/repository.",
-      );
+    if (starting) return;
+    const url = toRepositoryUrl(repoUrl);
+    if (!url) {
+      setProblem("Enter a GitHub project, for example https://github.com/pallets/itsdangerous");
       return;
     }
-
-    setSubmittedUrl(normalizedUrl);
-    setStarting(true);
+    setProblem(null);
     try {
-      const result = await startIngestion({ repo_url: normalizedUrl }).unwrap();
-      setJob({ job_id: result.job_id, repo_name: result.repo_name });
-    } catch (err) {
-      const errorData = (err as { data?: unknown })?.data;
-      const errorStatus = (err as { status?: number })?.status;
-      setRequestError(ingestionError(errorData, errorStatus ?? 500));
-      setSubmittedUrl(null);
-    } finally {
-      setStarting(false);
+      const accepted = await startIngestion({ repo_url: url }).unwrap();
+      saveJob({ job_id: accepted.job_id, repo_name: accepted.repo_name });
+      setRepoUrl("");
+    } catch (error) {
+      const code = errorCode(error);
+      setProblem(
+        code === "INVALID_REQUEST" || (error as { status?: unknown }).status === 400
+          ? "The server did not accept this project. Check the address."
+          : errorMessage(error),
+      );
     }
   }
 
-  const activeJob = Boolean(
-    job && statusData && !["done", "error"].includes(statusData.status),
-  );
-
   return (
-    <Surface
-      as="section"
-      aria-labelledby="add-repository-heading"
-      className="min-w-0 p-5 sm:p-6"
-    >
-      <div className="flex items-start gap-3">
+    <Surface as="section" aria-labelledby="add-repository-heading" className="mt-5 min-w-0 p-5 sm:p-6">
+      <div className="flex items-center gap-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--primary)]">
           <GitBranch aria-hidden="true" size={17} />
         </span>
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
-            Repository onboarding
-          </p>
-          <h2
-            id="add-repository-heading"
-            className="atlas-display mt-1 text-lg font-semibold text-[var(--foreground)]"
-          >
-            Add a GitHub repository
-          </h2>
-        </div>
+        <h2 id="add-repository-heading" className="atlas-display text-lg font-semibold text-[var(--foreground)]">
+          Add a GitHub repository
+        </h2>
       </div>
 
-      <form onSubmit={submit} className="mt-5">
-        <label
-          htmlFor="github-repository-url"
-          className="mb-2 block text-xs font-medium text-[var(--muted-strong)]"
-        >
-          GitHub repository URL
-        </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            id="github-repository-url"
-            type="text"
-            inputMode="url"
-            autoComplete="url"
-            placeholder="https://github.com/owner/repository"
-            value={repoUrl}
-            onChange={(event) => setRepoUrl(event.target.value)}
-            aria-invalid={Boolean(validationError)}
-            aria-describedby={
-              validationError ? "repository-url-error" : undefined
-            }
-            disabled={starting || activeJob}
-            className="h-10 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus-visible:outline-none"
-          />
-          <Button type="submit" disabled={starting || activeJob}>
-            {starting ? (
-              <LoaderCircle aria-hidden="true" size={14} className="animate-spin" />
-            ) : (
-              <Plus aria-hidden="true" size={14} />
-            )}
-            Add repository
-          </Button>
-        </div>
-        {validationError && (
-          <p id="repository-url-error" role="alert" className="mt-2 text-xs text-[var(--destructive)]">
-            {validationError}
-          </p>
-        )}
-        {requestError && (
-          <p role="alert" className="mt-2 text-xs text-[var(--warning)]">
-            {requestError}
-          </p>
-        )}
-      </form>
-
-      {submittedUrl && !job && !requestError && (
-        <p className="mt-4 text-xs text-[var(--muted)]" aria-live="polite">
-          Starting ingestion for <span className="atlas-mono">{submittedUrl}</span>â€¦
+      {job ? (
+        <JobProgress key={job.job_id} job={job} onComplete={onComplete} />
+      ) : config?.ingestion === false ? (
+        <p className="mt-4 text-sm leading-relaxed text-[var(--muted-strong)]">
+          Adding projects is switched off in this demo. You can ask questions about the projects that are already indexed.
         </p>
-      )}
-
-      {job && (
-        <div
-          className="mt-5 border-t border-[var(--border)] pt-4"
-          aria-live="polite"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="atlas-mono text-sm text-[var(--foreground)]">
-              {job.repo_name}
-            </p>
-            <span className="text-[10px] uppercase tracking-[0.15em] text-[var(--muted)]">
-              {statusData?.status ?? "Accepted"}
-            </span>
-          </div>
-          {statusData ? (
-            <>
-              <p className="mt-2 text-sm text-[var(--muted-strong)]">
-                {statusData.stage}
-              </p>
-              <p className="mt-1 text-xs text-[var(--muted)]">
-                Elapsed {statusData.elapsed_s.toLocaleString("en-US")}s
-                {statusData.chunks_stored !== null &&
-                  ` · ${statusData.chunks_stored.toLocaleString()} chunks stored`}
-              </p>
-              {statusData.status === "error" && statusData.error && (
-                <p role="alert" className="mt-2 text-xs text-[var(--destructive)]">
-                  {statusData.error}
-                </p>
+      ) : (
+        <form onSubmit={submit} className="mt-5" noValidate>
+          <label htmlFor="github-repository-url" className="mb-2 block text-sm font-medium text-[var(--muted-strong)]">
+            GitHub repository URL
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="github-repository-url"
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="https://github.com/owner/repository"
+              value={repoUrl}
+              onChange={(event) => {
+                setRepoUrl(event.target.value);
+                setProblem(null);
+              }}
+              aria-invalid={Boolean(problem)}
+              aria-describedby={problem ? "repository-url-error" : undefined}
+              disabled={starting}
+              className="h-11 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--control)] bg-[var(--surface-raised)] px-3 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] sm:text-sm"
+            />
+            <Button type="submit" disabled={starting} className="h-11">
+              {starting ? (
+                <LoaderCircle aria-hidden="true" size={14} className="animate-spin motion-reduce:animate-none" />
+              ) : (
+                <Plus aria-hidden="true" size={14} />
               )}
-            </>
-          ) : (
-            <p className="mt-2 text-xs text-[var(--muted)]">
-              Indexing repository
+              Add repository
+            </Button>
+          </div>
+          {problem && (
+            <p id="repository-url-error" role="alert" className="mt-2 text-sm text-[var(--destructive)]">
+              {problem}
             </p>
           )}
-          {pollError && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--warning)]">
-              <RefreshCw aria-hidden="true" size={12} />
-              Progress unavailable; retrying safelyâ€¦
-            </p>
-          )}
-        </div>
+        </form>
       )}
     </Surface>
   );
 }
-
-

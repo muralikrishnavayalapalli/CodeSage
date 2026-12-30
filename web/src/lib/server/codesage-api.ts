@@ -25,6 +25,23 @@ export function requestErrorResponse(
   return Response.json({ error }, { status });
 }
 
+// The reasons that the website may show. Every other upstream text stays here.
+const SAFE_UPSTREAM_CODES = new Set([
+  "EMBEDDING_DAILY_LIMIT",
+  "EMBEDDING_MINUTE_LIMIT",
+  "LLM_BUSY",
+]);
+
+function safeUpstreamCode(body: string): string {
+  try {
+    const { detail } = JSON.parse(body) as { detail?: unknown };
+    if (typeof detail === "string" && SAFE_UPSTREAM_CODES.has(detail)) return detail;
+  } catch {
+    // Not JSON, for example an error page of the hosting service.
+  }
+  return "UPSTREAM_REQUEST_FAILED";
+}
+
 function isTimeoutError(error: unknown): boolean {
   return (
     (error instanceof DOMException && error.name === "TimeoutError") ||
@@ -89,7 +106,7 @@ export async function forwardCodeSage(
     const body = await upstream.text();
 
     if (!upstream.ok) {
-      return requestErrorResponse("UPSTREAM_REQUEST_FAILED", upstream.status);
+      return requestErrorResponse(safeUpstreamCode(body), upstream.status);
     }
     if (body.includes(apiKey)) {
       return requestErrorResponse("UPSTREAM_RESPONSE_REJECTED", 502);

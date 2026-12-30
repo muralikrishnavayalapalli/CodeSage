@@ -72,7 +72,7 @@ export function AppSidebar({
         href="/"
         aria-label="CodeSage workspace home"
         onClick={onClose}
-        className="flex w-fit items-center gap-3 rounded-xl outline-none transition-opacity hover:opacity-80"
+        className="flex w-fit items-center gap-3 rounded-xl transition-opacity hover:opacity-80"
       >
         <span className="flex size-10 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--primary-soft)] text-[var(--primary)]">
           <Code2 aria-hidden="true" size={20} strokeWidth={1.8} />
@@ -81,19 +81,16 @@ export function AppSidebar({
           <span className="atlas-display block text-[15px] font-semibold text-[var(--foreground)]">
             CodeSage
           </span>
-          <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.18em] text-[var(--muted)]">
+          <span className="mt-0.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--muted)]">
             Code intelligence
           </span>
         </span>
       </Link>
 
       <div className="mt-7 flex items-center justify-between lg:mt-10">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
           Workspace
         </p>
-        <span className="atlas-mono rounded-md border border-[var(--border)] px-1.5 py-0.5 text-[9px] text-[var(--muted)]">
-          LOCAL
-        </span>
       </div>
 
       <nav
@@ -109,7 +106,7 @@ export function AppSidebar({
               aria-current={active ? "page" : undefined}
               onClick={onClose}
               className={cn(
-                "flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] transition-colors focus-visible:outline-none",
+                "flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
                 active
                   ? "bg-[var(--surface-hover)] text-[var(--foreground)]"
                   : "text-[var(--muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]",
@@ -127,8 +124,8 @@ export function AppSidebar({
         })}
       </nav>
 
-      <div className="mt-6 border-t border-[var(--border)] pt-5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
+      <div className="mt-6 min-h-0 overflow-y-auto border-t border-[var(--border)] pt-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
           Repositories
         </p>
         <div className="mt-3 space-y-1">
@@ -162,10 +159,10 @@ export function AppSidebar({
                       : "border-transparent hover:border-[var(--border)] hover:bg-[var(--surface-raised)]",
                   )}
                 >
-                  <span className="atlas-mono min-w-0 truncate text-[11px] text-[var(--foreground)]">
+                  <span className="atlas-mono min-w-0 truncate text-xs text-[var(--foreground)]">
                     {repository.repo_name}
                   </span>
-                  <span className="text-[9px] tabular-nums text-[var(--muted)]">
+                  <span className="text-[11px] tabular-nums text-[var(--muted)]">
                     {repository.points}
                   </span>
                 </button>
@@ -176,15 +173,7 @@ export function AppSidebar({
       </div>
 
       <div className="mt-5 flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-3 lg:mt-auto">
-        <div>
-          <div className="flex items-center gap-2 text-[11px] font-medium text-[var(--muted-strong)]">
-            <span className="size-1.5 rounded-full bg-[var(--muted)]" />
-            Server-side connection
-          </div>
-          <p className="mt-1 text-[10px] leading-relaxed text-[var(--muted)]">
-            Deployment access boundary
-          </p>
-        </div>
+        <p className="text-xs font-medium text-[var(--muted-strong)]">Light or dark</p>
         <ThemeControl />
       </div>
     </aside>

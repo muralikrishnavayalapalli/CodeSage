@@ -5,13 +5,14 @@ export type ChatSource = "kb" | "web" | "direct" | "fallback";
 export type ChatRequest = { question: string; repo_name: string; history: { role: string; content: string }[] };
 export type ChatResponse = { answer: string; source: ChatSource };
 export type IngestResponse = { job_id: string; repo_name: string };
-export type IngestStatus = { job_id: string; repo_name: string; status: "queued" | "running" | "done" | "error"; stage: string; elapsed_s: number; chunks_stored: number | null; error: string | null };
+export type IngestStatus = { job_id: string; repo_name: string; status: "queued" | "running" | "done" | "error"; stage: string; elapsed_s: number; chunks_stored: number | null; error: string | null; attempts?: number; max_attempts?: number };
 
 export const codesageApi = createApi({
   reducerPath: "codesageApi",
   baseQuery: fetchBaseQuery({ baseUrl: "/api/codesage/" }),
   tagTypes: ["Repositories", "Metrics", "Ingestion"],
   endpoints: (builder) => ({
+    getConfig: builder.query<{ ingestion: boolean }, void>({ query: () => "config" }),
     getRepositories: builder.query<Repository[], void>({ query: () => "repos", providesTags: ["Repositories"] }),
     getMetrics: builder.query<{ latency: LatencyMetric[] }, void>({ query: () => "metrics", providesTags: ["Metrics"] }),
     startIngestion: builder.mutation<IngestResponse, { repo_url: string; force?: boolean }>({ query: (body) => ({ url: "ingest", method: "POST", body }), invalidatesTags: ["Ingestion", "Repositories"] }),
@@ -20,4 +21,4 @@ export const codesageApi = createApi({
   }),
 });
 
-export const { useGetRepositoriesQuery, useGetMetricsQuery, useStartIngestionMutation, useGetIngestionStatusQuery, useChatMutation } = codesageApi;
+export const { useGetConfigQuery, useGetRepositoriesQuery, useGetMetricsQuery, useStartIngestionMutation, useGetIngestionStatusQuery, useChatMutation } = codesageApi;

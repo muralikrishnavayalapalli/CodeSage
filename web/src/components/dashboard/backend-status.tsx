@@ -61,7 +61,7 @@ export function BackendStatus({ state }: { state: ConnectionState }) {
       <Icon aria-hidden="true" size={17} className={color} strokeWidth={1.8} />
       <span className="min-w-0">
         <span className={`block text-xs font-medium ${color}`}>{label}</span>
-        <span className="hidden truncate text-[10px] text-[var(--muted)] sm:block">
+        <span className="hidden truncate text-[11px] text-[var(--muted)] sm:block">
           {detail}
         </span>
       </span>

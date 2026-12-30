@@ -22,7 +22,7 @@ export function DashboardHeader({
       className="flex flex-col items-stretch gap-6 border-b border-[var(--border)] pb-7 sm:flex-col sm:items-stretch xl:flex-row xl:items-end xl:justify-between"
     >
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--primary)]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--primary)]">
           Developer workspace
         </p>
         <h1 className="atlas-display mt-3 text-3xl font-semibold text-[var(--foreground)] sm:text-[2.4rem]">

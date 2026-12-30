@@ -17,6 +17,7 @@ export function DashboardOverview({
   repositories,
   metrics,
   loading,
+  refreshing,
   connection,
   onRefresh,
   onOpenNavigation,
@@ -27,6 +28,7 @@ export function DashboardOverview({
   repositories: DashboardResource<Repository[]> | null;
   metrics: DashboardResource<LatencyMetric[]> | null;
   loading: boolean;
+  refreshing: boolean;
   connection: ConnectionState;
   onRefresh: () => void;
   onOpenNavigation: () => void;
@@ -36,13 +38,13 @@ export function DashboardOverview({
 }) {
   const notice =
     connection === "disabled"
-      ? "BFF access is disabled by server configuration. Enable it only after a trusted deployment access boundary is in place."
+      ? "This demo is switched off at the moment."
       : connection === "unavailable"
-        ? "The FastAPI backend could not be reached. Check its configured URL and availability."
+        ? "The server does not answer. On the free plan it sleeps when nobody visits and needs about a minute to start. This page tries again by itself."
         : connection === "not-configured"
-          ? "The backend URL or server-side API key is not configured."
+          ? "The website is not connected to its server yet."
           : connection === "degraded"
-            ? "The backend returned an incomplete response. Some dashboard data may be unavailable."
+            ? "Some data could not be loaded. Use Refresh to try again."
             : null;
 
   return (
@@ -50,7 +52,7 @@ export function DashboardOverview({
       <div className="mx-auto w-full max-w-[1440px] px-4 pb-10 pt-7 sm:px-7 sm:pt-9 lg:px-10 lg:pt-11">
         <DashboardHeader
           connection={connection}
-          loading={loading}
+          loading={refreshing}
           onRefresh={onRefresh}
           onOpenNavigation={onOpenNavigation}
           onOpenInspector={onOpenInspector}
@@ -80,7 +82,7 @@ export function DashboardOverview({
           className="mt-4 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
         >
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
               Selected repository
             </p>
             <h2
@@ -91,13 +93,13 @@ export function DashboardOverview({
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
               {activeRepository
-                ? "File tree, symbols, and repository map are planned for a later stage."
-                : "Choose an indexed repository from navigation or add one above."}
+                ? "Open the chat to ask questions about this project."
+                : "Choose a project from the list, or add one above."}
             </p>
           </div>
           {activeRepository && (
             <p className="shrink-0 text-xs text-[var(--muted)]">
-              {activeRepository.points.toLocaleString()} stored points
+              {activeRepository.points.toLocaleString()} code chunks
             </p>
           )}
         </Surface>
@@ -106,14 +108,14 @@ export function DashboardOverview({
           <RepositorySection
             result={repositories}
             loading={loading}
+            refreshing={refreshing}
             onRefresh={onRefreshRepositories}
           />
           <MetricsSection result={metrics} loading={loading} />
         </div>
 
-        <footer className="mt-7 flex flex-col gap-2 border-t border-[var(--border)] pt-4 text-[10px] leading-relaxed text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between">
-          <span>Dashboard data is read from the configured FastAPI backend.</span>
-          <span>This frontend does not provide individual-user authentication.</span>
+        <footer className="mt-7 flex flex-col gap-2 border-t border-[var(--border)] pt-4 text-[11px] leading-relaxed text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between">
+          <span>Demo on free plans. All visitors share the same projects and daily limits.</span>
         </footer>
       </div>
     </main>

@@ -5,6 +5,7 @@ import { FileCode2, FileSearch, Sparkles } from "lucide-react";
 import { ApplicationShell } from "@/components/shell/application-shell";
 import { Badge } from "@/components/ui/primitives";
 import { ChatWorkspace } from "./chat-workspace";
+import { findReferences } from "@/lib/source-references";
 import type { ChatSource } from "@/lib/services/codesageApi";
 
 type LatestAnswer = {
@@ -20,24 +21,13 @@ const sourceLabels: Record<ChatSource, string> = {
 };
 
 function ChatEvidenceInspector({ evidence }: { evidence: LatestAnswer | null }) {
-  const references = evidence
-    ? Array.from(
-        new Set(
-          Array.from(
-            evidence.answer.matchAll(
-              /(?:[\w@./-]+\.(?:tsx?|jsx?|py|json|ya?ml|md|css)):\d+(?:-\d+)?/g,
-            ),
-            (match) => match[0],
-          ),
-        ),
-      )
-    : [];
+  const references = evidence ? findReferences(evidence.answer) : [];
 
   return (
     <section className="mt-6 border-t border-[var(--border)] pt-5">
       <div className="flex items-center gap-2">
         <Sparkles size={14} className="text-[var(--primary)]" aria-hidden="true" />
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
           Latest answer
         </p>
       </div>
@@ -48,7 +38,7 @@ function ChatEvidenceInspector({ evidence }: { evidence: LatestAnswer | null }) 
           <p className="mt-2 text-xs font-medium text-[var(--foreground)]">
             Evidence appears here
           </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted)]">
+          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
             Ask a repository question to inspect the answer source and any file references it includes.
           </p>
         </div>
@@ -58,7 +48,7 @@ function ChatEvidenceInspector({ evidence }: { evidence: LatestAnswer | null }) 
             {sourceLabels[evidence.source]}
           </Badge>
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
               File references in answer
             </p>
             {references.length > 0 ? (
@@ -69,15 +59,15 @@ function ChatEvidenceInspector({ evidence }: { evidence: LatestAnswer | null }) 
                     className="flex items-start gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-2"
                   >
                     <FileCode2 size={13} className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                    <span className="atlas-mono break-all text-[10px] leading-5 text-[var(--foreground)]">
+                    <span className="atlas-mono break-all text-[11px] leading-5 text-[var(--foreground)]">
                       {reference}
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
-                This response did not include explicit file:line references.
+              <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
+                This answer names no file with line numbers.
               </p>
             )}
           </div>

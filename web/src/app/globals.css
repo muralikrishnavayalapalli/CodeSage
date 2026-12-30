@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant sidebar-closed (html[data-sidebar="closed"] &);
+
 :root {
   color-scheme: dark;
   /* Ground: blue-black ink. Each step up is a little lighter. */
@@ -22,23 +24,20 @@
   --accent-hover: #1c48b4;
   --on-accent: #f7f9ff;
   --focus: #a6c3ff;
-  /* Orange: wait or look here */
-  --warning: #ffb070;
-  --warning-line: #c4783a;
-  --warning-soft: #35251a;
+  /* Amber: wait or look here */
+  --warning: #f3bb55;
+  --warning-line: #b5842d;
+  --warning-soft: #2f2717;
   /* Crimson: it failed */
   --destructive: #ff8f9f;
   --destructive-line: #d0566a;
   --destructive-soft: #3b1c24;
-  /* The sidebar is ink in both themes */
-  --nav: #0b0e12;
-  --nav-hover: #1c222c;
-  --nav-line: #252c37;
-  --nav-text: #eef1f6;
-  --nav-muted: #aeb7c6;
-  --nav-mark: #7ba5ff;
-  /* Code is ink in both themes too */
-  --code: #0b0e12;
+  /* The sidebar belongs to the theme: charcoal here, light grey below */
+  --sidebar: #14181e;
+  --sidebar-hover: #20262f;
+  --sidebar-width: 240px;
+  /* Code also follows the theme */
+  --code: #11151b;
   --code-line: #272d38;
   --code-text: #e3e8f0;
   --code-muted: #8d97a8;
@@ -61,35 +60,44 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --background: #f1f4f8;
-  --surface: #fdfdfe;
-  --surface-raised: #f5f7fa;
-  --surface-hover: #e8edf4;
-  --border: #dfe4ec;
-  --border-strong: #c9d1dd;
-  --control: #768094;
-  --foreground: #12161d;
-  --muted-strong: #3b4452;
-  --muted: #545e6e;
-  --primary: #1150d8;
-  --primary-strong: #0c3ca6;
-  --primary-soft: #e2ebfd;
-  --accent-solid: #1150d8;
-  --accent-hover: #0c3ca6;
-  --focus: #1150d8;
-  --warning: #964800;
-  --warning-line: #bf630f;
-  --warning-soft: #fdeedd;
+  --background: #f7f8fa;
+  --surface: #fefefe;
+  --surface-raised: #f4f6f9;
+  --surface-hover: #ebeef3;
+  --border: #e3e7ed;
+  --border-strong: #cdd4de;
+  --control: #7a8496;
+  --foreground: #171b22;
+  --muted-strong: #3f4857;
+  --muted: #566070;
+  --primary: #1f58d6;
+  --primary-strong: #1745ab;
+  --primary-soft: #e6eefd;
+  --accent-solid: #1f58d6;
+  --accent-hover: #1745ab;
+  --focus: #1f58d6;
+  --warning: #845200;
+  --warning-line: #b27408;
+  --warning-soft: #fdf3dc;
   --destructive: #b5142f;
   --destructive-line: #d0334c;
-  --destructive-soft: #fde6e9;
-  --nav: #12161d;
-  --nav-hover: #222934;
-  --nav-line: #2b3340;
-  --code: #12161d;
-  --code-line: #2b3340;
-  --scrim: rgb(18 22 29 / 50%);
-  --shadow: 0 1px 2px rgb(18 22 29 / 6%), 0 4px 14px rgb(18 22 29 / 4%);
+  --destructive-soft: #fdebed;
+  --sidebar: #f1f3f6;
+  --sidebar-hover: #e6e9ef;
+  --code: #f4f6f9;
+  --code-line: #dfe4eb;
+  --code-text: #1d232c;
+  --code-muted: #586273;
+  --code-keyword: #1f4fc0;
+  --code-string: #8a4a00;
+  --code-number: #a81c3c;
+  --code-title: #0a6272;
+  --scrim: rgb(23 27 34 / 40%);
+  --shadow: 0 1px 2px rgb(23 27 34 / 5%);
+}
+
+html[data-sidebar="closed"] {
+  --sidebar-width: 72px;
 }
 
 * {
@@ -123,15 +131,15 @@ body {
   select {
     font: inherit;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
 }
 
 button {
   cursor: pointer;
-}
-
-:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
 }
 
 .atlas-shell {

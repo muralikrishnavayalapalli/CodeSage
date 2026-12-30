@@ -28,7 +28,7 @@ import { Button, IconTile } from "@/components/ui/primitives";
 import { examples } from "@/lib/example-questions";
 import { selectDraft, setDraft } from "@/lib/features/composer/composerSlice";
 import { cn } from "@/lib/utils";
-import { errorMessage, isTemporary } from "@/lib/messages";
+import { errorMessage, isSwitchedOff, isTemporary } from "@/lib/messages";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -310,9 +310,10 @@ export function ChatWorkspace({
 
   const shown: ChatMessage[] = pending ? [...messages, { role: "user", content: pending }] : messages;
   const lastQuestion = shown.findLastIndex((message) => message.role === "user");
-  const canSubmit = Boolean(activeRepository && input.trim() && !loading);
+  const off = isSwitchedOff(repositoriesQuery.error);
+  const canSubmit = Boolean(activeRepository && !off && input.trim() && !loading);
   const repositoryLoading = repositoriesQuery.isLoading;
-  const loadError = repositories.length === 0 ? repositoriesQuery.error : undefined;
+  const loadError = off || repositories.length === 0 ? repositoriesQuery.error : undefined;
 
   return (
     <main className="min-w-0">
@@ -339,7 +340,7 @@ export function ChatWorkspace({
                 const name = event.target.value;
                 dispatch(name ? selectRepository(name) : clearRepository());
               }}
-              disabled={repositoryLoading || repositories.length === 0}
+              disabled={off || repositoryLoading || repositories.length === 0}
               className="h-10 w-full min-w-0 rounded-[var(--radius-md)] border border-[var(--control)] bg-[var(--surface)] px-2.5 text-base text-[var(--foreground)] disabled:opacity-60 sm:text-sm"
             >
               <option value="">Choose a project</option>
@@ -364,7 +365,7 @@ export function ChatWorkspace({
         >
           {shown.length === 0 ? (
             <div className="flex min-h-full flex-col justify-end pb-2">
-              {activeRepository ? (
+              {activeRepository && !off ? (
                 <>
                   <h2 className="atlas-display text-[1.75rem] leading-tight text-[var(--foreground)]">
                     What would you like to understand?
@@ -396,11 +397,13 @@ export function ChatWorkspace({
                   <h2 className="atlas-display text-[1.75rem] leading-tight text-[var(--foreground)]">
                     {repositoryLoading
                       ? "Loading the projects"
-                      : loadError
-                        ? "The projects could not be loaded"
-                        : repositories.length > 0
-                          ? "Choose a project first"
-                          : "No project is ready yet"}
+                      : off
+                        ? "CodeSage can't answer right now"
+                        : loadError
+                          ? "The projects could not be loaded"
+                          : repositories.length > 0
+                            ? "Choose a project first"
+                            : "No project is ready yet"}
                   </h2>
                   <p className="mt-2 max-w-[56ch] text-[0.9375rem] leading-relaxed text-[var(--muted-strong)]">
                     {repositoryLoading
@@ -419,7 +422,7 @@ export function ChatWorkspace({
               {shown.map((message, index) =>
                 message.role === "user" ? (
                   <article key={index} ref={index === lastQuestion ? lastQuestionRef : undefined} aria-label="Your question">
-                    <p className="ml-auto w-fit max-w-[min(100%,56ch)] whitespace-pre-wrap break-words rounded-[var(--radius-lg)] bg-[var(--accent-solid)] px-4 py-3 text-[0.9375rem] leading-relaxed text-[var(--on-accent)]">
+                    <p className="ml-auto w-fit max-w-[min(100%,56ch)] whitespace-pre-wrap break-words rounded-[var(--radius-lg)] bg-[var(--primary-soft)] px-4 py-3 text-[0.9375rem] leading-relaxed text-[var(--foreground)]">
                       {message.content}
                     </p>
                   </article>
@@ -465,6 +468,14 @@ export function ChatWorkspace({
         </div>
 
         <div className="shrink-0 pb-4">
+          {off && !error && shown.length > 0 && (
+            <p
+              role="alert"
+              className="mb-3 rounded-[var(--radius-md)] border border-[var(--warning-line)] bg-[var(--warning-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--foreground)]"
+            >
+              {errorMessage(loadError)}
+            </p>
+          )}
           {error && (
             <div
               role="alert"
@@ -493,7 +504,7 @@ export function ChatWorkspace({
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleComposerKeyDown}
-              disabled={!activeRepository || loading}
+              disabled={!activeRepository || off || loading}
               maxLength={MAX_QUESTION_CHARS}
               rows={2}
               className="max-h-40 min-h-14 w-full resize-none border-0 bg-transparent px-2.5 py-2 text-base leading-6 text-[var(--foreground)] outline-none [field-sizing:content] placeholder:text-[var(--muted)] disabled:cursor-not-allowed sm:text-[0.9375rem]"

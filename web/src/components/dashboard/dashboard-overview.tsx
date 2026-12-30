@@ -9,6 +9,7 @@ import type { ConnectionState, DashboardResource, LatencyMetric, Repository } fr
 import { Button, IconTile, buttonClass } from "@/components/ui/primitives";
 import { examples } from "@/lib/example-questions";
 import { setDraft } from "@/lib/features/composer/composerSlice";
+import { cn } from "@/lib/utils";
 import { useAppDispatch } from "@/lib/hooks";
 import { useGetConfigQuery } from "@/lib/services/codesageApi";
 
@@ -20,12 +21,28 @@ const notices: Partial<Record<ConnectionState, string>> = {
   degraded: "Some data could not be loaded. Try again in a moment.",
 };
 
+const TILE =
+  "flex h-full items-center gap-3.5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 text-left shadow-[var(--shadow)] sm:p-5";
+
+function Example({ question, hint, icon }: (typeof examples)[number]) {
+  return (
+    <>
+      <IconTile icon={icon} />
+      <span className="min-w-0">
+        <span className="block font-semibold leading-snug text-[var(--foreground)]">{question}</span>
+        <span className="mt-0.5 block text-sm leading-snug text-[var(--muted)]">{hint}</span>
+      </span>
+    </>
+  );
+}
+
 export function DashboardOverview({
   repositories,
   metrics,
   loading,
   refreshing,
   connection,
+  off,
   selected,
   onSelect,
   onRefresh,
@@ -36,6 +53,8 @@ export function DashboardOverview({
   loading: boolean;
   refreshing: boolean;
   connection: ConnectionState;
+  /** Nobody can use the app now, so show one notice and nothing that needs the server. */
+  off: boolean;
   selected: string | null;
   onSelect: (name: string) => void;
   onRefresh: () => void;
@@ -72,7 +91,12 @@ export function DashboardOverview({
               />
               Refresh
             </Button>
-            {empty ? (
+            {off ? (
+              <Button variant="primary" disabled className="h-11 px-5">
+                <MessageSquare aria-hidden="true" size={16} />
+                Open chat
+              </Button>
+            ) : empty ? (
               config?.ingestion && (
                 <a href="#add-project" className={buttonClass("primary", "h-11 px-5")}>
                   Add the first project
@@ -96,35 +120,41 @@ export function DashboardOverview({
           </p>
         )}
 
-        {!empty && (
+        {(off || !empty) && (
           <ul aria-label="Example questions" className="mt-6 grid gap-4 md:grid-cols-3">
             {examples.map(({ question, hint, icon }) => (
               <li key={question}>
-                <Link
-                  href="/chat"
-                  aria-label={question}
-                  onClick={() => dispatch(setDraft(question))}
-                  className="flex h-full items-center gap-3.5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)] transition-colors hover:border-[var(--primary)] sm:p-5"
-                >
-                  <IconTile icon={icon} />
-                  <span className="min-w-0">
-                    <span className="block font-semibold leading-snug text-[var(--foreground)]">{question}</span>
-                    <span className="mt-0.5 block text-sm leading-snug text-[var(--muted)]">{hint}</span>
-                  </span>
-                </Link>
+                {off ? (
+                  <button type="button" disabled aria-label={question} className={cn(TILE, "w-full cursor-not-allowed opacity-60")}>
+                    <Example question={question} hint={hint} icon={icon} />
+                  </button>
+                ) : (
+                  <Link
+                    href="/chat"
+                    aria-label={question}
+                    onClick={() => dispatch(setDraft(question))}
+                    className={cn(TILE, "transition-colors hover:border-[var(--primary)]")}
+                  >
+                    <Example question={question} hint={hint} icon={icon} />
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
         )}
 
-        <div className={empty ? "mt-6" : "mt-4"}>
-          <RepositoryOnboarding onComplete={onRefresh} />
-        </div>
+        {!off && (
+          <>
+            <div className={empty ? "mt-6" : "mt-4"}>
+              <RepositoryOnboarding onComplete={onRefresh} />
+            </div>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <RepositorySection result={repositories} loading={loading} selected={selected} onSelect={onSelect} />
-          <MetricsSection result={metrics} loading={loading} />
-        </div>
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <RepositorySection result={repositories} loading={loading} selected={selected} onSelect={onSelect} />
+              <MetricsSection result={metrics} loading={loading} />
+            </div>
+          </>
+        )}
 
         <footer className="mt-8 text-sm text-[var(--muted)]">
           A demo on free plans. All visitors share the same projects and daily limits.

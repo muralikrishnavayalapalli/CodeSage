@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { Drawer, WIDE_SCREEN_PX } from "./drawer";
 import { AppSidebar, type WorkspaceSection } from "./app-sidebar";
 import { DashboardOverview } from "@/components/dashboard/dashboard-overview";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
@@ -19,6 +20,7 @@ import type {
   Repository,
 } from "@/components/dashboard/dashboard-types";
 import { IconButton } from "@/components/ui/primitives";
+import { toggleSidebar } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 import { errorCode } from "@/lib/messages";
 
@@ -83,14 +85,25 @@ export function ApplicationShell({
   }, [activeRepository, dispatch, repositoryQuery.data]);
 
   useEffect(() => {
-    function handleEscape(event: KeyboardEvent): void {
+    function handleKey(event: KeyboardEvent): void {
       if (event.key === "Escape") {
         setNavigationOpen(false);
         setInspectorOpen(false);
+      } else if (
+        event.key.toLowerCase() === "b" &&
+        (event.ctrlKey || event.metaKey) &&
+        !event.shiftKey &&
+        !event.altKey &&
+        !event.repeat
+      ) {
+        event.preventDefault(); // Firefox would open its bookmarks
+        const wide = window.matchMedia?.(`(min-width: ${WIDE_SCREEN_PX}px)`).matches ?? true;
+        if (wide) toggleSidebar();
+        else setNavigationOpen((open) => !open);
       }
     }
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
   }, []);
 
   const refresh = useCallback(() => {
@@ -117,19 +130,20 @@ export function ApplicationShell({
     return () => clearTimeout(timer);
   }, [connection, refresh, refreshing]);
 
+  const off = connection === "disabled" || connection === "not-configured";
   const closeNavigation = () => setNavigationOpen(false);
 
   return (
     <div className="atlas-shell min-h-dvh text-[var(--foreground)]">
       <div
         className={cn(
-          "grid min-h-dvh grid-cols-1",
+          "grid min-h-dvh grid-cols-1 transition-[grid-template-columns] duration-200 motion-reduce:transition-none",
           inspectorContent
-            ? "xl:grid-cols-[240px_minmax(0,1fr)_300px]"
-            : "xl:grid-cols-[240px_minmax(0,1fr)]",
+            ? "xl:grid-cols-[var(--sidebar-width)_minmax(0,1fr)_300px]"
+            : "xl:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]",
         )}
       >
-        <AppSidebar activeSection={activeSection} connection={connection} />
+        <AppSidebar activeSection={activeSection} connection={connection} off={off} />
 
         {typeof children === "function"
           ? children({ onOpenNavigation, onOpenInspector })
@@ -140,6 +154,7 @@ export function ApplicationShell({
                 loading={loading}
                 refreshing={refreshing}
                 connection={connection}
+                off={off}
                 selected={activeRepository?.repo_name ?? null}
                 onSelect={(name) => dispatch(selectRepository(name))}
                 onRefresh={refresh}
@@ -158,13 +173,13 @@ export function ApplicationShell({
       </div>
 
       {navigationOpen && (
-        <DrawerBackdrop onClose={closeNavigation} label="Menu">
-          <AppSidebar drawer activeSection={activeSection} connection={connection} onClose={closeNavigation} />
-        </DrawerBackdrop>
+        <Drawer onClose={closeNavigation} label="Menu">
+          <AppSidebar drawer activeSection={activeSection} connection={connection} off={off} onClose={closeNavigation} />
+        </Drawer>
       )}
 
       {inspectorOpen && inspectorContent && (
-        <DrawerBackdrop onClose={() => setInspectorOpen(false)} label="Sources" alignRight>
+        <Drawer onClose={() => setInspectorOpen(false)} label="Sources" alignRight>
           <div className="h-full w-[300px] overflow-y-auto border-l border-[var(--border-strong)] bg-[var(--surface)] px-5 py-4">
             <div className="flex justify-end">
               <IconButton onClick={() => setInspectorOpen(false)} aria-label="Close sources">
@@ -173,34 +188,8 @@ export function ApplicationShell({
             </div>
             {inspectorContent}
           </div>
-        </DrawerBackdrop>
+        </Drawer>
       )}
-    </div>
-  );
-}
-
-function DrawerBackdrop({
-  children,
-  onClose,
-  label,
-  alignRight = false,
-}: {
-  children: React.ReactNode;
-  onClose: () => void;
-  label: string;
-  alignRight?: boolean;
-}) {
-  return (
-    <div
-      role="dialog"
-      aria-label={label}
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex bg-[var(--scrim)]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className={alignRight ? "ml-auto" : "mr-auto"}>{children}</div>
     </div>
   );
 }

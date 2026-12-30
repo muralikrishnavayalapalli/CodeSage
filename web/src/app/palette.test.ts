@@ -38,7 +38,7 @@ const text: [string, string][] = [
   ["muted-strong", "primary-soft"],
   ["on-accent", "accent-solid"],
   ["on-accent", "accent-hover"],
-  ...["nav-text", "nav-muted"].flatMap((ink) => ["nav", "nav-hover"].map((ground): [string, string] => [ink, ground])),
+  ...["foreground", "muted-strong", "muted"].flatMap((ink) => ["sidebar", "sidebar-hover"].map((ground): [string, string] => [ink, ground])),
   ["foreground", "warning-soft"],
   ["warning", "warning-soft"],
   ["foreground", "destructive-soft"],
@@ -49,7 +49,7 @@ const shapes: [string, string][] = ["control", "focus", "warning-line", "destruc
   ["background", "surface", "surface-raised"].map((ground): [string, string] => [line, ground]),
 );
 
-shapes.push(["nav-mark", "nav"]);
+shapes.push(["focus", "sidebar"], ["primary", "sidebar"]);
 
 describe.each(Object.entries(themes))("%s palette", (_name, theme) => {
   it.each(text)("has readable text: %s on %s", (ink, ground) => {
@@ -61,6 +61,17 @@ describe.each(Object.entries(themes))("%s palette", (_name, theme) => {
   it("makes a warning and an error clearly different", () => {
     const apart = Math.abs(hue(theme.warning) - hue(theme.destructive));
     expect(Math.min(apart, 360 - apart)).toBeGreaterThanOrEqual(35);
+  });
+  it("follows the theme with the sidebar and the code blocks", () => {
+    for (const area of ["background", "sidebar", "code"]) {
+      if (_name === "light") expect(luminance(theme[area]), area).toBeGreaterThan(0.75);
+      else expect(luminance(theme[area]), area).toBeLessThan(0.03);
+    }
+  });
+  it("has an amber warning and a crimson error", () => {
+    expect(hue(theme.warning)).toBeGreaterThanOrEqual(35);
+    expect(hue(theme.warning)).toBeLessThanOrEqual(48);
+    expect(hue(theme.destructive)).toBeGreaterThanOrEqual(340);
   });
   it("has no pure black or white, and no purple", () => {
     for (const [name, hex] of Object.entries(theme)) {

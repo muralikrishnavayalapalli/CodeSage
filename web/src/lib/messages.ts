@@ -53,6 +53,11 @@ const TEMPORARY = new Set([
   "UPSTREAM_UNAVAILABLE",
 ]);
 
+/** True if nobody can use the app now, whatever they click. */
+export function isSwitchedOff(error: unknown): boolean {
+  return ["BFF_DISABLED", "UPSTREAM_NOT_CONFIGURED"].includes(errorCode(error));
+}
+
 /** True if waiting helps. The page shows this as a warning and not as an error. */
 export function isTemporary(error: unknown): boolean {
   return TEMPORARY.has(errorCode(error));

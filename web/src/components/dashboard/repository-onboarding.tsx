@@ -221,7 +221,7 @@ export function RepositoryOnboarding({ onComplete }: { onComplete: () => void })
               disabled={starting}
               className="h-11 w-full min-w-0 shrink-0 rounded-[var(--radius-md)] border border-[var(--control)] bg-[var(--surface-raised)] px-3 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] sm:flex-1 sm:text-sm"
             />
-            <Button type="submit" variant="primary" disabled={starting} className="h-11 px-5">
+            <Button type="submit" disabled={starting} className="h-11 px-5">
               {starting && <LoaderCircle aria-hidden="true" size={14} className="animate-spin motion-reduce:animate-none" />}
               Add project
             </Button>

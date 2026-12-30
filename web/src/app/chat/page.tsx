@@ -5,6 +5,7 @@ import { FileCode2, FileSearch, Sparkles } from "lucide-react";
 import { ApplicationShell } from "@/components/shell/application-shell";
 import { Badge } from "@/components/ui/primitives";
 import { ChatWorkspace } from "./chat-workspace";
+import { findReferences } from "@/lib/source-references";
 import type { ChatSource } from "@/lib/services/codesageApi";
 
 type LatestAnswer = {
@@ -20,18 +21,7 @@ const sourceLabels: Record<ChatSource, string> = {
 };
 
 function ChatEvidenceInspector({ evidence }: { evidence: LatestAnswer | null }) {
-  const references = evidence
-    ? Array.from(
-        new Set(
-          Array.from(
-            evidence.answer.matchAll(
-              /(?:[\w@./-]+\.(?:tsx?|jsx?|py|json|ya?ml|md|css)):\d+(?:-\d+)?/g,
-            ),
-            (match) => match[0],
-          ),
-        ),
-      )
-    : [];
+  const references = evidence ? findReferences(evidence.answer) : [];
 
   return (
     <section className="mt-6 border-t border-[var(--border)] pt-5">
@@ -77,7 +67,7 @@ function ChatEvidenceInspector({ evidence }: { evidence: LatestAnswer | null }) 
               </ul>
             ) : (
               <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
-                This response did not include explicit file:line references.
+                This answer names no file with line numbers.
               </p>
             )}
           </div>

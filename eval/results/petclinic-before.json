@@ -1,0 +1,562 @@
+{
+  "metadata": {
+    "generated_at": "2026-12-29T19:03:58.507000+00:00",
+    "repositories": [
+      "spring-projects/spring-petclinic"
+    ],
+    "git_commit_sha": "87afcd2871d2d86d68e3b183872394921e0c4478",
+    "indexed_commit_sha": {
+      "spring-projects/spring-petclinic": "3be767b4d6ebde5e331302c546d31a3e6884737c"
+    },
+    "labels_fit_the_index": true,
+    "dataset_name": "codesage-retrieval-v2",
+    "dataset_version": "2.1.0",
+    "embedding_model": "gemini-embedding-001",
+    "router_model": "openai/gpt-oss-20b",
+    "grader_model": "openai/gpt-oss-120b",
+    "retrieval_top_k": 3,
+    "evaluation_cutoffs": [
+      1,
+      3
+    ]
+  },
+  "summary": {
+    "examples": 9,
+    "errors": 0,
+    "passed": 7,
+    "route_accuracy": 0.7777777777777778,
+    "kb_examples": 7,
+    "right_code_found": 6,
+    "right_code_found_but_graded_weak": 0,
+    "right_code_missing_but_graded_good": 0,
+    "no_answer_questions": 2,
+    "no_answer_refused": 1,
+    "recall@1": 0.5714285714285714,
+    "precision@1": 0.5714285714285714,
+    "mrr@1": 0.6904761904761905,
+    "recall@3": 0.7857142857142857,
+    "precision@3": 0.2857142857142857,
+    "mrr@3": 0.6904761904761905,
+    "answers": 6,
+    "answers_without_source": 0,
+    "answers_with_invented_source": 0
+  },
+  "per_repository": {
+    "spring-projects/spring-petclinic": {
+      "examples": 9,
+      "errors": 0,
+      "passed": 7,
+      "route_accuracy": 0.7777777777777778,
+      "kb_examples": 7,
+      "right_code_found": 6,
+      "right_code_found_but_graded_weak": 0,
+      "right_code_missing_but_graded_good": 0,
+      "no_answer_questions": 2,
+      "no_answer_refused": 1,
+      "recall@1": 0.5714285714285714,
+      "precision@1": 0.5714285714285714,
+      "mrr@1": 0.6904761904761905,
+      "recall@3": 0.7857142857142857,
+      "precision@3": 0.2857142857142857,
+      "mrr@3": 0.6904761904761905,
+      "answers": 6,
+      "answers_without_source": 0,
+      "answers_with_invented_source": 0
+    }
+  },
+  "results": [
+    {
+      "id": "pc-001",
+      "question": "What is the longest name that a pet may have?",
+      "repo_name": "spring-projects/spring-petclinic",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "Maximum allowed length for a pet’s name in the Pet entity or its validation constraints.",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java",
+          "symbol": "PetValidator"
+        }
+      ],
+      "expected_answer": [
+        "30 characters"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java",
+          "function_name": "PetValidator",
+          "parent_symbol": null,
+          "start_line": 32,
+          "end_line": 69
+        },
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetType.java",
+          "function_name": "MODULE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 25
+        },
+        {
+          "file_path": "src/test/java/org/springframework/samples/petclinic/owner/PetValidatorTests.java",
+          "function_name": "PetValidatorTests.ValidateHasErrors",
+          "parent_symbol": "PetValidatorTests",
+          "start_line": 87,
+          "end_line": 137
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "The validator defines a maximum length of **30 characters** for a pet’s name:\n\n- The constant is declared as `private static final int MAX_NAME_LENGTH = 30;` in `src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java`【src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java:32-34】.  \n- The validation logic rejects any name whose length exceeds this value (`if (name.length() > MAX_NAME_LENGTH)`)【src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java:38-40】.\n\nTherefore, the longest permissible pet name is **30 characters**.",
+      "source_count": 2,
+      "invented_sources": []
+    },
+    {
+      "id": "pc-002",
+      "question": "How is it prevented that one owner has two pets with the same name?",
+      "repo_name": "spring-projects/spring-petclinic",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "OwnerService addPet duplicate pet name check",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+          "symbol": "PetController.processCreationForm"
+        },
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+          "symbol": "PetController.processUpdateForm"
+        }
+      ],
+      "expected_answer": [
+        "Looks for a pet with the same name of this owner and shows the error 'already exists'",
+        "A database rule also catches duplicates"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "src/test/java/org/springframework/samples/petclinic/owner/OwnerTests.java",
+          "function_name": "OwnerTests",
+          "parent_symbol": null,
+          "start_line": 23,
+          "end_line": 51
+        },
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+          "function_name": "PetController.isDuplicatePetNameViolation",
+          "parent_symbol": "PetController",
+          "start_line": 202,
+          "end_line": 205
+        },
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+          "function_name": "PetController.processCreationForm",
+          "parent_symbol": "PetController",
+          "start_line": 107,
+          "end_line": 137
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        },
+        "@3": {
+          "recall_at_k": 0.5,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 0.3333333333333333,
+          "relevant_retrieved": 1,
+          "relevant_total": 2
+        }
+      },
+      "answer": "The application prevents an owner from having two pets with the same name in two places:\n\n1. **Controller‑level validation** – before the pet is saved the `processCreationForm` method checks whether the owner already has a pet with that name.  \n   ```java\n   if (StringUtils.hasText(pet.getName()) && pet.isNew() && owner.getPet(pet.getName(), true) != null) {\n       result.rejectValue(\"name\", \"duplicate\", \"already exists\");\n   }\n   ```  \n   (src/main/java/org/springframework/samples/petclinic/owner/PetController.java:107‑112).  \n   If a pet with the same name is found, the request is rejected and the duplicate is never added.\n\n2. **Database‑level protection** – the `owners.saveAndFlush(owner)` call may raise a `DataIntegrityViolationException` when the underlying DB constraint for a unique owner‑pet name is violated. The controller catches this exception, checks that it is the “unique_owner_pet_name” violation, and again rejects the duplicate name:  \n   ```java\n   private boolean isDuplicatePetNameViolation(DataIntegrityViolationException ex) {\n       String message = ex.getMessage();\n       return message != null && message.toLowerCase().contains(\"unique_owner_pet_name\");\n   }\n   ```  \n   (src/main/java/org/springframework/samples/petclinic/owner/PetController.java:202‑205) and the catch block in `processCreationForm` (lines 124‑131) adds the same validation error.\n\nTogether, the pre‑save check (`owner.getPet(...)`) and the DB unique‑constraint check (`isDuplicatePetNameViolation`) ensure that an owner cannot have two pets with the same name.",
+      "source_count": 3,
+      "invented_sources": []
+    },
+    {
+      "id": "pc-003",
+      "question": "How many owners are shown on one page?",
+      "repo_name": "spring-projects/spring-petclinic",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "owners per page pagination size",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "symbol": "OwnerController.findPaginatedForOwnersLastName"
+        }
+      ],
+      "expected_answer": [
+        "5 owners"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+          "function_name": "VetController",
+          "parent_symbol": null,
+          "start_line": 36,
+          "end_line": 81
+        },
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "function_name": "OwnerController.findPaginatedForOwnersLastName",
+          "parent_symbol": "OwnerController",
+          "start_line": 142,
+          "end_line": 147
+        },
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "function_name": "OwnerController.processFindForm",
+          "parent_symbol": "OwnerController",
+          "start_line": 94,
+          "end_line": 131
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.5,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 0.5,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "The owners list is paginated with a fixed page size of **5** items per page.  \n\n- In `OwnerController.findPaginatedForOwnersLastName` the method creates a `PageRequest` with `pageSize = 5` (line 142‑147)【src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:142-147】.  \n\nTherefore, one page shows up to five owners.",
+      "source_count": 2,
+      "invented_sources": []
+    },
+    {
+      "id": "pc-004",
+      "question": "What happens when the search finds only one owner?",
+      "repo_name": "spring-projects/spring-petclinic",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "OwnerController findOwners method check if owners list size equals 1 redirect to owner detail page",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "symbol": "OwnerController.processFindForm"
+        }
+      ],
+      "expected_answer": [
+        "Goes directly to the page of this owner"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "function_name": "OwnerController.processFindForm",
+          "parent_symbol": "OwnerController",
+          "start_line": 94,
+          "end_line": 131
+        },
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+          "function_name": "VetController",
+          "parent_symbol": null,
+          "start_line": 36,
+          "end_line": 81
+        },
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "function_name": "OwnerController.initFindForm",
+          "parent_symbol": "OwnerController",
+          "start_line": 89,
+          "end_line": 92
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "When the search returns exactly one result, the controller treats it as a single‑owner match. It extracts that owner from the `Page<Owner>` and then redirects the request to the detail view for that owner:\n\n```java\nif (ownersResults.getTotalElements() == 1) {\n    // 1 owner found\n    owner = ownersResults.iterator().next();\n    return \"redirect:/owners/\" + owner.getId();\n}\n```\n\nSo the user is automatically sent to **/owners/{ownerId}**, showing the single owner’s page.  \n\n*Source:* `src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java`, lines showing the `if (ownersResults.getTotalElements() == 1)` block (≈ lines 108‑112 of the snippet).",
+      "source_count": 1,
+      "invented_sources": []
+    },
+    {
+      "id": "pc-005",
+      "question": "Can I book a visit for yesterday?",
+      "repo_name": "spring-projects/spring-petclinic",
+      "expected_route": "kb",
+      "actual_route": "direct",
+      "route_correct": false,
+      "rewritten_question": null,
+      "kb_grade": null,
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+          "symbol": "VisitController.processNewVisitForm"
+        }
+      ],
+      "expected_answer": [
+        "No, the date must be after today"
+      ],
+      "retrieved_count": 0,
+      "retrieved_items": [],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        }
+      },
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    },
+    {
+      "id": "pc-006",
+      "question": "Which page shows an error on purpose?",
+      "repo_name": "spring-projects/spring-petclinic",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "controller method that throws RuntimeException intentionally for demo",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/system/CrashController.java",
+          "symbol": "CrashController"
+        }
+      ],
+      "expected_answer": [
+        "/oups, it throws an exception on purpose"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/system/CrashController.java",
+          "function_name": "CrashController",
+          "parent_symbol": null,
+          "start_line": 28,
+          "end_line": 37
+        },
+        {
+          "file_path": "README.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 65,
+          "end_line": 85
+        },
+        {
+          "file_path": "src/test/java/org/springframework/samples/petclinic/system/CrashControllerTests.java",
+          "function_name": "CrashControllerTests",
+          "parent_symbol": null,
+          "start_line": 31,
+          "end_line": 41
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "The **`/oups` page** (the endpoint mapped in `CrashController`) is deliberately designed to throw an exception and therefore shows an error on purpose.\n\n- In `src/main/java/org/springframework/samples/petclinic/system/CrashController.java` the method `triggerException()` is mapped to `@GetMapping(\"/oups\")` and immediately throws a `RuntimeException` with the message “Expected: controller used to showcase what happens when an exception is thrown”【src/main/java/org/springframework/samples/petclinic/system/CrashController.java:28-37】.  \n\nThus, navigating to `/oups` triggers the intentional error.",
+      "source_count": 1,
+      "invented_sources": []
+    },
+    {
+      "id": "pc-007",
+      "question": "Where can I get the list of vets as JSON?",
+      "repo_name": "spring-projects/spring-petclinic",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "controller method returning list of vets as JSON",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+          "symbol": "VetController"
+        }
+      ],
+      "expected_answer": [
+        "At /vets"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+          "function_name": "VetController",
+          "parent_symbol": null,
+          "start_line": 36,
+          "end_line": 81
+        },
+        {
+          "file_path": "src/test/java/org/springframework/samples/petclinic/vet/VetControllerTests.java",
+          "function_name": "VetControllerTests.showResourcesVetList",
+          "parent_symbol": "VetControllerTests",
+          "start_line": 103,
+          "end_line": 109
+        },
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/PetClinicRuntimeHints.java",
+          "function_name": "PetClinicRuntimeHints",
+          "parent_symbol": null,
+          "start_line": 33,
+          "end_line": 55
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "You can obtain the list of vets in JSON format by calling the **`/vets`** endpoint.\n\n* In **`src/main/java/org/springframework/samples/petclinic/vet/VetController.java`** the method  \n\n  ```java\n  @GetMapping({ \"/vets\" })\n  public @ResponseBody Vets showResourcesVetList() {\n      // Here we are returning an object of type 'Vets' rather than a collection of Vet\n      // objects so it is simpler for JSON/Object mapping\n      Vets vets = new Vets();\n      vets.getVetList().addAll(this.vetRepository.findAll());\n      return vets;\n  }\n  ```  \n  (lines 58‑66) is mapped to **`/vets`** and returns a `Vets` object, which Spring MVC serialises to JSON because of the `@ResponseBody` annotation.\n\n* The test in **`src/test/java/org/springframework/samples/petclinic/vet/VetControllerTests.java`** confirms this behavior:\n\n  ```java\n  ResultActions actions = mockMvc.perform(get(\"/vets\").accept(MediaType.APPLICATION_JSON))\n      .andExpect(status().isOk());\n  actions.andExpect(content().contentType(MediaType.APPLICATION_JSON))\n      .andExpect(jsonPath(\"$.vetList[0].id\").value(1));\n  ```  \n  (lines 103‑109) shows that a GET request to **`/vets`** with an `Accept: application/json` header returns JSON containing a `vetList` array.\n\nTherefore, **send a GET request to `/vets` (e.g., `GET /vets` with `Accept: application/json`) to receive the list of vets as JSON.**",
+      "source_count": 2,
+      "invented_sources": []
+    },
+    {
+      "id": "pc-008",
+      "question": "How does a customer pay for a visit?",
+      "repo_name": "spring-projects/spring-petclinic",
+      "expected_route": "kb",
+      "actual_route": "direct",
+      "route_correct": false,
+      "rewritten_question": null,
+      "kb_grade": null,
+      "error": null,
+      "answerable": false,
+      "expected_items": [],
+      "expected_answer": [],
+      "retrieved_count": 0,
+      "retrieved_items": [],
+      "retrieval_metrics": {},
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    },
+    {
+      "id": "pc-009",
+      "question": "Where is the password of a vet checked?",
+      "repo_name": "spring-projects/spring-petclinic",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "Rewritten Query: vet password check",
+      "kb_grade": "weak",
+      "error": null,
+      "answerable": false,
+      "expected_items": [],
+      "expected_answer": [],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "src/test/java/org/springframework/samples/petclinic/vet/VetTests.java",
+          "function_name": "VetTests",
+          "parent_symbol": null,
+          "start_line": 26,
+          "end_line": 41
+        },
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/vet/package-info.java",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 16
+        },
+        {
+          "file_path": "src/main/java/org/springframework/samples/petclinic/vet/VetRepository.java",
+          "function_name": "MODULE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 37
+        }
+      ],
+      "retrieval_metrics": {},
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    }
+  ]
+}

@@ -77,14 +77,14 @@ describe("Chat states", () => {
 
   it("does not blame a missing project when the server is asleep", async () => {
     await open(() => ({ body: {} }), { status: 504, body: { error: "UPSTREAM_TIMEOUT" } });
-    expect(screen.queryByText(/index a github repository/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no project is ready/i)).not.toBeInTheDocument();
     expect(screen.getByText(/may be asleep/i)).toBeInTheDocument();
   });
 
   it("finds file references in the forms that the model really uses", async () => {
     await open(() => ({ body: { answer: "See `src/A.java:10\u201120` and src/b.ts (lines 5\u20139).", source: "kb" } }));
     ask("Where?");
-    expect((await screen.findAllByText("src/A.java:10-20")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("src/b.ts:5-9").length).toBeGreaterThan(0);
+    expect((await screen.findAllByTitle("src/A.java:10-20")).length).toBeGreaterThan(0);
+    expect(screen.getAllByTitle("src/b.ts:5-9").length).toBeGreaterThan(0);
   });
 });

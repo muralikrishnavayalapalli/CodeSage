@@ -1,11 +1,12 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
+import composerReducer from "@/lib/features/composer/composerSlice";
 import repositoryReducer from "@/lib/features/repository/repositorySlice";
 import { codesageApi } from "@/lib/services/codesageApi";
 
 export const makeStore = () => {
   const store = configureStore({
-    reducer: { repository: repositoryReducer, [codesageApi.reducerPath]: codesageApi.reducer },
+    reducer: { composer: composerReducer, repository: repositoryReducer, [codesageApi.reducerPath]: codesageApi.reducer },
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(codesageApi.middleware),
   });
   // Lets queries stop asking while the browser tab is in the background.

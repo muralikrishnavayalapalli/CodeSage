@@ -1,122 +1,78 @@
-import { Database, FolderGit2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import type { DashboardResource, Repository } from "./dashboard-types";
-import { Button, SectionHeading, Surface } from "@/components/ui/primitives";
+import { IconButton, Surface } from "@/components/ui/primitives";
 
 function failureMessage(code: string): string {
-  if (code === "BFF_DISABLED") {
-    return "This demo is switched off at the moment.";
+  if (code === "BFF_DISABLED") return "This demo is switched off at the moment.";
+  if (code === "UPSTREAM_NOT_CONFIGURED") return "The website is not connected to its server yet.";
+  if (code === "UPSTREAM_UNAVAILABLE" || code === "UPSTREAM_TIMEOUT") {
+    return "The server does not answer yet. It may be starting, that takes about a minute.";
   }
-  if (code === "UPSTREAM_NOT_CONFIGURED") {
-    return "The website is not connected to its server yet.";
-  }
-  if (
-    code === "UPSTREAM_UNAVAILABLE" ||
-    code === "UPSTREAM_TIMEOUT" ||
-    code === "BFF_UNAVAILABLE"
-  ) {
-    return "The server does not answer. It may be asleep and needs about a minute to start.";
-  }
-  return "Repository data could not be loaded from the backend.";
+  return "The projects could not be loaded. Try again in a moment.";
 }
 
 export function RepositorySection({
   result,
   loading,
   refreshing = loading,
+  selected,
+  onSelect,
   onRefresh,
 }: {
   result: DashboardResource<Repository[]> | null;
   loading: boolean;
   refreshing?: boolean;
+  selected: string | null;
+  onSelect: (name: string) => void;
   onRefresh: () => void;
 }) {
   return (
-    <Surface
-      as="section"
-      id="repositories"
-      aria-labelledby="repositories-heading"
-      className="min-w-0 p-5 sm:p-6"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <SectionHeading
-          eyebrow="Indexed codebases"
-          title="Repositories"
-          id="repositories-heading"
-        />
-        <div className="flex items-center gap-2">
-          <Button
-            onClick={onRefresh}
-            disabled={refreshing}
-            aria-label="Refresh repositories"
-            className="h-9 px-2.5"
-          >
-            <RefreshCw
-              aria-hidden="true"
-              size={13}
-              className={refreshing ? "animate-spin motion-reduce:animate-none" : ""}
-            />
-            <span className="sr-only">Refresh repositories</span>
-          </Button>
-          <span className="flex size-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)]">
-            <Database aria-hidden="true" size={17} />
-          </span>
-        </div>
+    <Surface as="section" id="projects" aria-labelledby="projects-heading" className="min-w-0 p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-4">
+        <h2 id="projects-heading" className="atlas-display text-xl font-semibold text-[var(--foreground)]">
+          Projects
+        </h2>
+        <IconButton onClick={onRefresh} disabled={refreshing} aria-label="Refresh projects" className="-my-2 -mr-2">
+          <RefreshCw aria-hidden="true" size={15} className={refreshing ? "animate-spin motion-reduce:animate-none" : ""} />
+        </IconButton>
       </div>
 
-      <div className="mt-5 border-t border-[var(--border)] pt-4">
-        {loading || !result ? (
-          <p className="py-5 text-sm text-[var(--muted)]" aria-live="polite">
-            Loading indexed repositories...
-          </p>
-        ) : result.status === "error" ? (
-          <div className="flex min-h-28 items-center gap-3 rounded-[var(--radius-md)] bg-[var(--surface-raised)] px-4">
-            <FolderGit2
-              aria-hidden="true"
-              size={19}
-              className="shrink-0 text-[var(--muted)]"
-            />
-            <p className="max-w-md text-sm leading-relaxed text-[var(--muted)]">
-              {failureMessage(result.code)}
-            </p>
-          </div>
-        ) : result.data.length === 0 ? (
-          <div className="flex min-h-32 flex-col items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--border-strong)] bg-[var(--surface-raised)] px-4 text-center">
-            <FolderGit2
-              aria-hidden="true"
-              size={21}
-              className="text-[var(--muted)]"
-              strokeWidth={1.6}
-            />
-            <p className="mt-3 text-sm font-medium text-[var(--foreground)]">
-              No repositories indexed
-            </p>
-            <p className="mt-1 max-w-xs text-xs leading-relaxed text-[var(--muted)]">
-              A project appears here as soon as its indexing is ready.
-            </p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-[var(--border)]">
-            {result.data.map((repository) => (
-              <li
-                key={repository.repo_name}
-                className="flex items-center justify-between gap-4 py-3 first:pt-1 last:pb-1"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-raised)] text-[var(--muted)]">
-                    <FolderGit2 aria-hidden="true" size={15} />
-                  </span>
-                  <span className="atlas-mono truncate text-[13px] text-[var(--foreground)]">
-                    {repository.repo_name}
-                  </span>
-                </div>
-                <span className="flex shrink-0 items-center gap-1 text-xs text-[var(--muted)]">
-                  {repository.points.toLocaleString()} code chunks
+      {loading || !result ? (
+        <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]" aria-live="polite">
+          Loading the projects. After a quiet time, the free server needs about a minute to start.
+        </p>
+      ) : result.status === "error" ? (
+        <p className="mt-3 text-sm leading-relaxed text-[var(--muted-strong)]">{failureMessage(result.code)}</p>
+      ) : result.data.length === 0 ? (
+        <p className="mt-3 text-sm leading-relaxed text-[var(--muted-strong)]">
+          No project is ready yet. A project appears here as soon as its code has been read.
+        </p>
+      ) : (
+        <fieldset className="mt-3">
+          <legend className="mb-3 text-sm text-[var(--muted)]">Your questions are about the project you choose here.</legend>
+          {result.data.map(({ repo_name: name, points }) => (
+            <label
+              key={name}
+              className="flex min-h-12 cursor-pointer items-center gap-3 border-t border-[var(--border)] px-2 py-2.5 transition-colors hover:bg-[var(--surface-hover)] has-[:checked]:bg-[var(--primary-soft)]"
+            >
+              <input
+                type="radio"
+                name="project"
+                value={name}
+                checked={name === selected}
+                onChange={() => onSelect(name)}
+                className="size-4 shrink-0 accent-[var(--primary)]"
+              />
+              <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
+                <span className="atlas-mono block break-words text-sm text-[var(--foreground)]">{name}</span>
+                <span className="block shrink-0 text-sm tabular-nums text-[var(--muted-strong)]">
+                  {points.toLocaleString("en-US")} pieces of code
                 </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
     </Surface>
   );
 }

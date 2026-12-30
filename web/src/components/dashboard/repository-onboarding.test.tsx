@@ -20,8 +20,8 @@ function open(onComplete = vi.fn()) {
 const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 async function add(url = "https://github.com/o/r") {
   await pass(50);
-  fireEvent.change(screen.getByLabelText(/github repository url/i), { target: { value: url } });
-  fireEvent.click(screen.getByRole("button", { name: /add repository/i }));
+  fireEvent.change(screen.getByLabelText(/address of a public github project/i), { target: { value: url } });
+  fireEvent.click(screen.getByRole("button", { name: /^add project$/i }));
   await pass(50);
 }
 
@@ -116,7 +116,7 @@ describe("RepositoryOnboarding", () => {
     fakeApi(() => ({ body: { ingestion: false } }));
     open();
     await pass(100);
-    expect(screen.queryByRole("button", { name: /add repository/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^add project$/i })).not.toBeInTheDocument();
     expect(screen.getByText(/switched off/i)).toBeInTheDocument();
   });
 

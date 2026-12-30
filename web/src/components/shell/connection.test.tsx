@@ -12,9 +12,9 @@ describe("Connection state", () => {
   afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it.each([
-    [503, "BFF_DISABLED", "Access disabled"],
-    [503, "UPSTREAM_NOT_CONFIGURED", "Backend not configured"],
-    [504, "UPSTREAM_TIMEOUT", "Backend unavailable"],
+    [503, "BFF_DISABLED", "Switched off"],
+    [503, "UPSTREAM_NOT_CONFIGURED", "Not connected"],
+    [504, "UPSTREAM_TIMEOUT", "Server is starting"],
   ])("names the real reason for %i %s", async (status, code, label) => {
     fakeApi(() => ({ status, body: { error: code } }));
     render(<Provider store={makeStore()}><ApplicationShell /></Provider>);
@@ -33,6 +33,6 @@ describe("Connection state", () => {
     await pass(100);
     awake = true;
     await pass(30_000);
-    expect(screen.getByText("Connected")).toBeInTheDocument();
+    expect(screen.getByText("Online")).toBeInTheDocument();
   });
 });

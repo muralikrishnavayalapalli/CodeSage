@@ -1,32 +1,35 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>;
+type Variant = "primary" | "quiet";
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant };
 
-export function Button({ className, type = "button", ...props }: ButtonProps) {
-  return (
-    <button
-      type={type}
-      className={cn(
-        "inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3.5 text-sm font-medium text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-50",
-        className,
-      )}
-      {...props}
-    />
+const variants: Record<Variant, string> = {
+  primary:
+    "border-transparent bg-[var(--primary)] font-semibold text-[var(--on-primary)] hover:bg-[var(--primary-strong)]",
+  quiet:
+    "border-[var(--border-strong)] bg-[var(--surface)] font-medium text-[var(--foreground)] hover:border-[var(--control)] hover:bg-[var(--surface-hover)]",
+};
+
+/** The look of a button, also for links that act like one. */
+export function buttonClass(variant: Variant = "quiet", className?: string): string {
+  return cn(
+    "inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-md)] border px-4 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+    variants[variant],
+    className,
   );
 }
 
-export function IconButton({
-  className,
-  type = "button",
-  ...props
-}: ButtonProps) {
+export function Button({ className, variant, type = "button", ...props }: ButtonProps) {
+  return <button type={type} className={buttonClass(variant, className)} {...props} />;
+}
+
+export function IconButton({ className, type = "button", ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type={type}
-      aria-label={props["aria-label"]}
       className={cn(
-        "inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--foreground)]",
+        "inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-[var(--muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
@@ -37,62 +40,18 @@ export function IconButton({
 export function Surface({
   className,
   children,
-  as = "div",
+  as: Element = "div",
   ...props
 }: HTMLAttributes<HTMLDivElement> & { as?: "div" | "section" }) {
-  const Element = as;
   return (
     <Element
       className={cn(
-        "rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)]",
+        "rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)]",
         className,
       )}
       {...props}
     >
       {children}
     </Element>
-  );
-}
-
-export function Badge({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--border)] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.12em]",
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-export function SectionHeading({
-  eyebrow,
-  title,
-  id,
-}: {
-  eyebrow: string;
-  title: string;
-  id: string;
-}) {
-  return (
-    <div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
-        {eyebrow}
-      </p>
-      <h2
-        id={id}
-        className="atlas-display mt-2 text-lg font-semibold text-[var(--foreground)]"
-      >
-        {title}
-      </h2>
-    </div>
   );
 }

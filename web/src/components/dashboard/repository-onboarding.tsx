@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, GitBranch, LoaderCircle, Plus, TriangleAlert } from "lucide-react";
+import { Check, LoaderCircle, OctagonX, TriangleAlert } from "lucide-react";
 import { Button, Surface } from "@/components/ui/primitives";
 import { toRepositoryUrl } from "@/lib/github-url";
 import { errorCode, errorMessage, formatDuration, jobProblem } from "@/lib/messages";
+import { cn } from "@/lib/utils";
 import { saveJob, useSavedJob, type SavedJob } from "@/lib/saved-job";
 import {
   useGetConfigQuery,
@@ -52,7 +53,7 @@ function JobProgress({ job, onComplete }: { job: SavedJob; onComplete: () => voi
   const willRetry = status?.status === "queued" && Boolean(status.error);
 
   return (
-    <div className="mt-5 border-t border-[var(--border)] pt-4">
+    <div className="mt-4 border-t border-[var(--border)] pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="atlas-mono min-w-0 break-all text-sm text-[var(--foreground)]">{job.repo_name}</p>
         <Button onClick={() => saveJob(null)} className="h-9">
@@ -98,7 +99,7 @@ function JobProgress({ job, onComplete }: { job: SavedJob; onComplete: () => voi
         ) : status.status === "done" ? (
           <p>
             Ready
-            {status.chunks_stored !== null && `, ${status.chunks_stored.toLocaleString()} code chunks stored`}. Select
+            {status.chunks_stored !== null && `, ${status.chunks_stored.toLocaleString()} pieces of code`}. Select
             the project and open the chat.
           </p>
         ) : null}
@@ -107,9 +108,18 @@ function JobProgress({ job, onComplete }: { job: SavedJob; onComplete: () => voi
       {(willRetry || status?.status === "error") && (
         <div
           role="alert"
-          className="mt-3 flex gap-2.5 rounded-[var(--radius-md)] border border-[var(--warning)] bg-[var(--warning-soft)] px-3.5 py-3 text-sm leading-relaxed text-[var(--foreground)]"
+          className={cn(
+            "mt-3 flex gap-2.5 rounded-[var(--radius-md)] border px-3.5 py-3 text-sm leading-relaxed text-[var(--foreground)]",
+            willRetry
+              ? "border-[var(--warning-line)] bg-[var(--warning-soft)]"
+              : "border-[var(--destructive-line)] bg-[var(--destructive-soft)]",
+          )}
         >
-          <TriangleAlert aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-[var(--warning)]" />
+          {willRetry ? (
+            <TriangleAlert aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-[var(--warning)]" />
+          ) : (
+            <OctagonX aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-[var(--destructive)]" />
+          )}
           <div className="min-w-0">
             <p>{jobProblem(status.error ?? "")}</p>
             <p className="mt-1">
@@ -172,15 +182,10 @@ export function RepositoryOnboarding({ onComplete }: { onComplete: () => void })
   }
 
   return (
-    <Surface as="section" aria-labelledby="add-repository-heading" className="mt-5 min-w-0 p-5 sm:p-6">
-      <div className="flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--primary)]">
-          <GitBranch aria-hidden="true" size={17} />
-        </span>
-        <h2 id="add-repository-heading" className="atlas-display text-lg font-semibold text-[var(--foreground)]">
-          Add a GitHub repository
-        </h2>
-      </div>
+    <Surface as="section" aria-labelledby="add-repository-heading" id="add-project" className="min-w-0 scroll-mt-6 p-5 sm:p-6">
+      <h2 id="add-repository-heading" className="atlas-display text-xl font-semibold text-[var(--foreground)]">
+        Add a project
+      </h2>
 
       {job ? (
         <JobProgress key={job.job_id} job={job} onComplete={onComplete} />
@@ -189,9 +194,9 @@ export function RepositoryOnboarding({ onComplete }: { onComplete: () => void })
           Adding projects is switched off in this demo. You can ask questions about the projects that are already indexed.
         </p>
       ) : (
-        <form onSubmit={submit} className="mt-5" noValidate>
+        <form onSubmit={submit} className="mt-4" noValidate>
           <label htmlFor="github-repository-url" className="mb-2 block text-sm font-medium text-[var(--muted-strong)]">
-            GitHub repository URL
+            Address of a public GitHub project
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
@@ -213,12 +218,8 @@ export function RepositoryOnboarding({ onComplete }: { onComplete: () => void })
               className="h-11 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--control)] bg-[var(--surface-raised)] px-3 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] sm:text-sm"
             />
             <Button type="submit" disabled={starting} className="h-11">
-              {starting ? (
-                <LoaderCircle aria-hidden="true" size={14} className="animate-spin motion-reduce:animate-none" />
-              ) : (
-                <Plus aria-hidden="true" size={14} />
-              )}
-              Add repository
+              {starting && <LoaderCircle aria-hidden="true" size={14} className="animate-spin motion-reduce:animate-none" />}
+              Add project
             </Button>
           </div>
           {problem && (

@@ -1,70 +1,20 @@
-import {
-  Activity,
-  AlertTriangle,
-  CircleDashed,
-  ShieldAlert,
-  ShieldCheck,
-} from "lucide-react";
 import type { ConnectionState } from "./dashboard-types";
 
-const statusContent: Record<
-  ConnectionState,
-  { label: string; detail: string; icon: typeof Activity; color: string }
-> = {
-  checking: {
-    label: "Checking connection",
-    detail: "Contacting the server-side API",
-    icon: CircleDashed,
-    color: "text-[var(--muted)]",
-  },
-  connected: {
-    label: "Connected",
-    detail: "FastAPI is responding",
-    icon: ShieldCheck,
-    color: "text-[var(--primary)]",
-  },
-  disabled: {
-    label: "Access disabled",
-    detail: "BFF access is disabled by server configuration",
-    icon: ShieldAlert,
-    color: "text-[var(--warning)]",
-  },
-  unavailable: {
-    label: "Backend unavailable",
-    detail: "The configured backend could not be reached",
-    icon: AlertTriangle,
-    color: "text-[var(--destructive)]",
-  },
-  "not-configured": {
-    label: "Backend not configured",
-    detail: "Server-side backend settings are incomplete",
-    icon: AlertTriangle,
-    color: "text-[var(--warning)]",
-  },
-  degraded: {
-    label: "Partial response",
-    detail: "One or more backend requests failed",
-    icon: Activity,
-    color: "text-[var(--warning)]",
-  },
+const content: Record<ConnectionState, { label: string; dot: string }> = {
+  checking: { label: "Connecting", dot: "bg-[var(--control)]" },
+  connected: { label: "Online", dot: "bg-[var(--primary)]" },
+  disabled: { label: "Switched off", dot: "bg-[var(--warning-line)]" },
+  unavailable: { label: "Server is starting", dot: "bg-[var(--warning-line)]" },
+  "not-configured": { label: "Not connected", dot: "bg-[var(--destructive-line)]" },
+  degraded: { label: "Some data is missing", dot: "bg-[var(--warning-line)]" },
 };
 
 export function BackendStatus({ state }: { state: ConnectionState }) {
-  const { label, detail, icon: Icon, color } = statusContent[state];
-
+  const { label, dot } = content[state];
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex min-w-0 items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] px-3.5 py-2.5"
-    >
-      <Icon aria-hidden="true" size={17} className={color} strokeWidth={1.8} />
-      <span className="min-w-0">
-        <span className={`block text-xs font-medium ${color}`}>{label}</span>
-        <span className="hidden truncate text-[11px] text-[var(--muted)] sm:block">
-          {detail}
-        </span>
-      </span>
-    </div>
+    <p role="status" className="flex items-center gap-2 text-sm text-[var(--muted-strong)]">
+      <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} />
+      {label}
+    </p>
   );
 }

@@ -1,33 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode, ReactElement } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
-import {
-  ArrowUp,
-  Check,
-  Copy,
-  LoaderCircle,
-  Menu,
-  FileSearch,
-  X,
-} from "lucide-react";
+import { ArrowUp, Check, Copy, FileCode2, LoaderCircle, Menu, PanelRight, X } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
-import { clearRepository, selectRepository } from "@/lib/features/repository/repositorySlice";
+import type { AnsweredQuestion } from "@/components/chat/sources-panel";
+import { findReferences } from "@/lib/source-references";
+import { ProjectSelect } from "@/components/chat/project-select";
+import { selectRepository } from "@/lib/features/repository/repositorySlice";
 import { selectActiveRepository, selectRepositories } from "@/lib/features/repository/repositorySelectors";
-import {
-  useChatMutation,
-  useGetRepositoriesQuery,
-  type ChatResponse,
-  type ChatSource,
-} from "@/lib/services/codesageApi";
-import { Button } from "@/components/ui/primitives";
-import { exampleQuestions } from "@/lib/example-questions";
-import { selectDraft, setDraft } from "@/lib/features/composer/composerSlice";
+import { useChatMutation, useGetRepositoriesQuery, type ChatResponse, type ChatSource } from "@/lib/services/codesageApi";
+import { Button, IconTile, buttonClass } from "@/components/ui/primitives";
+import { examples } from "@/lib/example-questions";
 import { cn } from "@/lib/utils";
-import { errorMessage, isTemporary } from "@/lib/messages";
+import { errorMessage, isSwitchedOff, isTemporary } from "@/lib/messages";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -46,7 +36,12 @@ const sourceLabels: Record<ChatSource, string> = {
   fallback: "Not found in the code",
 };
 
-function CopyButton({ text, label, className, children }: {
+function CopyButton({
+  text,
+  label,
+  className,
+  children,
+}: {
   text: string;
   label: string;
   className: string;
@@ -64,7 +59,10 @@ function CopyButton({ text, label, className, children }: {
     <button
       type="button"
       onClick={() => {
-        void navigator.clipboard?.writeText(text).then(() => setCopied(true), () => undefined);
+        void navigator.clipboard?.writeText(text).then(
+          () => setCopied(true),
+          () => undefined,
+        );
       }}
       aria-label={copied ? "Copied" : label}
       className={className}
@@ -84,14 +82,8 @@ function extractCodeText(node: React.ReactNode): string {
     return node.map(extractCodeText).join("");
   }
 
-  if (
-    node &&
-    typeof node === "object" &&
-    "props" in node
-  ) {
-    return extractCodeText(
-      (node as React.ReactElement<{ children?: React.ReactNode }>).props.children
-    );
+  if (node && typeof node === "object" && "props" in node) {
+    return extractCodeText((node as React.ReactElement<{ children?: React.ReactNode }>).props.children);
   }
 
   return "";
@@ -106,38 +98,27 @@ function AssistantAnswer({ content }: { content: string }) {
         components={{
           pre({ children }) {
             const codeElement = Array.isArray(children)
-              ? children.find(
-                  (child) =>
-                    child &&
-                    typeof child === "object" &&
-                    "props" in child
-                )
+              ? children.find((child) => child && typeof child === "object" && "props" in child)
               : children;
 
             const codeProps =
-              codeElement &&
-              typeof codeElement === "object" &&
-              "props" in codeElement
-                ? (codeElement as ReactElement<{
-                    className?: string;
-                    children?: ReactNode;
-                  }>).props
+              codeElement && typeof codeElement === "object" && "props" in codeElement
+                ? (
+                    codeElement as ReactElement<{
+                      className?: string;
+                      children?: ReactNode;
+                    }>
+                  ).props
                 : undefined;
 
-            const language =
-              /language-([\w+-]+)/.exec(codeProps?.className ?? "")?.[1] ??
-              "code";
+            const language = /language-([\w+-]+)/.exec(codeProps?.className ?? "")?.[1] ?? "code";
 
-            const codeText = extractCodeText(
-              codeProps?.children ?? children
-            ).replace(/\n$/, "");
+            const codeText = extractCodeText(codeProps?.children ?? children).replace(/\n$/, "");
 
             return (
               <div className="my-4 overflow-hidden rounded-[var(--radius-md)] border border-[var(--code-line)] bg-[var(--code)] text-[var(--code-text)]">
                 <div className="flex items-center justify-between border-b border-[var(--code-line)] py-1 pl-4 pr-1.5">
-                  <span className="atlas-mono text-xs text-[var(--code-muted)]">
-                    {language}
-                  </span>
+                  <span className="atlas-mono text-xs text-[var(--code-muted)]">{language}</span>
 
                   <CopyButton
                     text={codeText}
@@ -148,9 +129,7 @@ function AssistantAnswer({ content }: { content: string }) {
                   </CopyButton>
                 </div>
 
-                <pre className="m-0 overflow-x-auto p-4">
-                  {children}
-                </pre>
+                <pre className="m-0 overflow-x-auto p-4">{children}</pre>
               </div>
             );
           },
@@ -170,14 +149,54 @@ function AssistantAnswer({ content }: { content: string }) {
   );
 }
 
+/** Question, answer and message box share one column, narrow enough to read well. */
+const COLUMN = "mx-auto w-full max-w-[808px] px-4 sm:px-6";
+
+function AnswerFooter({ message, open, onClick }: { message: ChatMessage; open: boolean; onClick: () => void }) {
+  const count = findReferences(message.content).length;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-[var(--muted)]">
+      {count > 0 && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={onClick}
+          className={cn(
+            "inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-md)] border px-3 font-medium transition-colors",
+            open
+              ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary-strong)]"
+              : "border-[var(--border-strong)] text-[var(--foreground)] hover:border-[var(--primary)]",
+          )}
+        >
+          <FileCode2 size={15} aria-hidden="true" />
+          {count === 1 ? "1 source" : `${count} sources`}
+        </button>
+      )}
+      {message.source && <span>{sourceLabels[message.source]}</span>}
+      <CopyButton
+        text={message.content}
+        label="Copy answer"
+        className="inline-flex size-9 items-center justify-center rounded-[var(--radius-md)] text-[var(--muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
+      />
+    </div>
+  );
+}
+
 export function ChatWorkspace({
-  onAssistantAnswer,
+  shownAnswer,
+  sourcesOpen,
+  onAnswer,
+  onShowSources,
+  onToggleSources,
   onOpenNavigation,
-  onOpenInspector,
 }: {
-  onAssistantAnswer: (answer: string | null, source: ChatSource | null) => void;
+  /** The answer whose sources are open at the moment. */
+  shownAnswer: string | null;
+  sourcesOpen: boolean;
+  onAnswer: (answered: AnsweredQuestion | null) => void;
+  onShowSources: (answered: AnsweredQuestion) => void;
+  onToggleSources: () => void;
   onOpenNavigation: () => void;
-  onOpenInspector: () => void;
 }) {
   const dispatch = useAppDispatch();
   const repositories = useAppSelector(selectRepositories);
@@ -186,8 +205,7 @@ export function ChatWorkspace({
   const [chat] = useChatMutation();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const draft = useAppSelector(selectDraft);
-  const [input, setInput] = useState(draft); // an example question from the overview
+  const [input, setInput] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
   const loading = pending !== null;
@@ -205,9 +223,6 @@ export function ChatWorkspace({
   }, []);
 
   useEffect(() => () => requestRef.current?.abort(), []);
-  useEffect(() => {
-    if (draft) dispatch(setDraft("")); // use it only once
-  }, [dispatch, draft]);
 
   useEffect(() => {
     const currentRepository = activeRepository?.repo_name ?? null;
@@ -217,10 +232,10 @@ export function ChatWorkspace({
       setMessages([]);
       setInput("");
       setError(null);
-      onAssistantAnswer(null, null);
+      onAnswer(null);
     }
     previousRepositoryRef.current = currentRepository;
-  }, [activeRepository?.repo_name, cancelRequest, onAssistantAnswer]);
+  }, [activeRepository?.repo_name, cancelRequest, onAnswer]);
 
   useEffect(() => {
     if (!loading) return;
@@ -267,7 +282,7 @@ export function ChatWorkspace({
           source: response.source,
         },
       ]);
-      onAssistantAnswer(response.answer, response.source);
+      onAnswer({ question, answer: response.answer, source: response.source });
     } catch (requestError) {
       if (requestRef.current !== request) return;
       setError({ text: errorMessage(requestError), temporary: isTemporary(requestError) });
@@ -275,7 +290,7 @@ export function ChatWorkspace({
     }
     requestRef.current = null;
     setPending(null);
-  }, [activeRepository, chat, input, loading, messages, onAssistantAnswer]);
+  }, [activeRepository, chat, input, loading, messages, onAnswer]);
 
   function submitForm(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -309,46 +324,37 @@ export function ChatWorkspace({
 
   const shown: ChatMessage[] = pending ? [...messages, { role: "user", content: pending }] : messages;
   const lastQuestion = shown.findLastIndex((message) => message.role === "user");
-  const canSubmit = Boolean(activeRepository && input.trim() && !loading);
+  const off = isSwitchedOff(repositoriesQuery.error);
+  const canSubmit = Boolean(activeRepository && !off && input.trim() && !loading);
   const repositoryLoading = repositoriesQuery.isLoading;
-  const loadError = repositories.length === 0 ? repositoriesQuery.error : undefined;
+  const loadError = off || repositories.length === 0 ? repositoriesQuery.error : undefined;
 
   return (
     <main className="min-w-0">
-      <div className="mx-auto flex h-dvh w-full max-w-[860px] min-w-0 flex-col px-4 pt-4 sm:px-8 xl:pt-7">
-        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-[var(--border-strong)] pb-4">
-          <div className="flex items-center gap-2">
-            <Button onClick={onOpenNavigation} aria-label="Open menu" className="size-10 px-0 xl:hidden">
-              <Menu size={16} aria-hidden="true" />
-            </Button>
-            <h1 className="atlas-display text-2xl font-semibold text-[var(--foreground)]">Chat</h1>
+      <div className="flex h-dvh min-w-0 flex-col">
+        <h1 className="sr-only">Chat</h1>
+        <header className="relative flex items-center gap-2 border-b border-[var(--border)] px-4 py-3 sm:px-6">
+          <Button onClick={onOpenNavigation} aria-label="Open menu" className="size-11 shrink-0 px-0 xl:hidden">
+            <Menu size={18} aria-hidden="true" />
+          </Button>
+          <div className="flex min-w-0 flex-1 sm:max-w-[400px]">
+            <ProjectSelect
+              projects={repositories.map(({ repo_name: name }) => name)}
+              selected={activeRepository?.repo_name ?? null}
+              onSelect={(name) => dispatch(selectRepository(name))}
+              disabled={off || repositoryLoading || repositories.length === 0}
+              placeholder={repositoryLoading ? "Loading" : repositories.length === 0 ? "No project" : "Choose a project"}
+            />
           </div>
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-[380px]">
-            <label htmlFor="repository-select" className="sr-only text-sm text-[var(--muted-strong)] sm:not-sr-only">
-              Project
-            </label>
-            <select
-              id="repository-select"
-              data-testid="repository-select"
-              value={activeRepository?.repo_name ?? ""}
-              onChange={(event) => {
-                const name = event.target.value;
-                dispatch(name ? selectRepository(name) : clearRepository());
-              }}
-              disabled={repositoryLoading || repositories.length === 0}
-              className="h-10 w-full min-w-0 rounded-[var(--radius-md)] border border-[var(--control)] bg-[var(--surface)] px-2.5 text-base text-[var(--foreground)] disabled:opacity-60 sm:text-sm"
-            >
-              <option value="">Choose a project</option>
-              {repositories.map((repository) => (
-                <option key={repository.repo_name} value={repository.repo_name}>
-                  {repository.repo_name}
-                </option>
-              ))}
-            </select>
-            <Button onClick={onOpenInspector} aria-label="Show sources" className="size-10 shrink-0 px-0 xl:hidden">
-              <FileSearch size={16} aria-hidden="true" />
-            </Button>
-          </div>
+          <Button
+            onClick={onToggleSources}
+            aria-label={sourcesOpen ? "Hide sources" : "Show sources"}
+            aria-expanded={sourcesOpen}
+            className="ml-auto h-11 shrink-0 px-3 sm:px-4"
+          >
+            <PanelRight size={18} aria-hidden="true" />
+            <span className="hidden sm:inline">Sources</span>
+          </Button>
         </header>
 
         <div
@@ -356,98 +362,138 @@ export function ChatWorkspace({
           role="log"
           aria-label="Conversation"
           aria-live="polite"
-          className="relative min-h-0 flex-1 overflow-y-auto scroll-smooth py-7 motion-reduce:scroll-auto"
+          className="thin-scroll relative min-h-0 flex-1 overflow-y-auto scroll-smooth motion-reduce:scroll-auto"
         >
-          {shown.length === 0 ? (
-            <div className="flex min-h-full flex-col justify-end pb-2">
-              {activeRepository ? (
-                <>
-                  <h2 className="atlas-display text-[1.75rem] font-semibold leading-tight text-[var(--foreground)]">
-                    What would you like to understand?
-                  </h2>
-                  <ul aria-label="Example questions" className="mt-4">
-                    {exampleQuestions.map((question) => (
-                      <li key={question} className="border-t border-[var(--border-strong)]">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setInput(question);
-                            document.getElementById("question-input")?.focus();
-                          }}
-                          className="min-h-11 w-full text-left text-[0.9375rem] font-medium text-[var(--primary)] underline-offset-4 outline-offset-[-2px] hover:text-[var(--primary-strong)] hover:underline"
-                        >
-                          {question}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <>
-                  <h2 className="atlas-display text-[1.75rem] font-semibold leading-tight text-[var(--foreground)]">
-                    {repositoryLoading
-                      ? "Loading the projects"
-                      : loadError
-                        ? "The projects could not be loaded"
-                        : repositories.length > 0
-                          ? "Choose a project first"
-                          : "No project is ready yet"}
-                  </h2>
-                  <p className="mt-2 max-w-[56ch] text-[0.9375rem] leading-relaxed text-[var(--muted-strong)]">
-                    {repositoryLoading
-                      ? "After a quiet time, the free server needs about a minute to start."
-                      : loadError
-                        ? errorMessage(loadError)
-                        : repositories.length > 0
-                          ? "Your questions are always about one project."
-                          : "Add one on the overview page. You can ask questions as soon as its code has been read."}
-                  </p>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="grid gap-8">
-              {shown.map((message, index) =>
-                message.role === "user" ? (
-                  <article key={index} ref={index === lastQuestion ? lastQuestionRef : undefined} aria-label="Your question">
-                    <p className="ml-auto w-fit max-w-[min(100%,56ch)] whitespace-pre-wrap break-words rounded-[var(--radius-lg)] bg-[var(--primary-soft)] px-4 py-3 text-[0.9375rem] leading-relaxed text-[var(--foreground)]">
-                      {message.content}
-                    </p>
-                  </article>
+          <div className={cn(COLUMN, "min-h-full py-8 sm:py-10", shown.length === 0 && "flex flex-col justify-center")}>
+            {shown.length === 0 ? (
+              <>
+                {activeRepository && !off ? (
+                  <>
+                    <h2 className="atlas-display text-[1.875rem] leading-tight sm:text-[2.25rem] text-[var(--foreground)]">
+                      What would you like to understand?
+                    </h2>
+                    <ul aria-label="Example questions" className="mt-7 border-t border-[var(--border)]">
+                      {examples.map(({ question, hint, icon }) => (
+                        <li key={question} className="border-b border-[var(--border)]">
+                          <button
+                            type="button"
+                            aria-label={question}
+                            onClick={() => {
+                              setInput(question);
+                              document.getElementById("question-input")?.focus();
+                            }}
+                            className="group flex min-h-16 w-full items-center gap-4 rounded-[var(--radius-sm)] py-3 text-left outline-offset-[-2px]"
+                          >
+                            <IconTile icon={icon} />
+                            <span>
+                              <span className="block font-semibold leading-snug text-[var(--foreground)] group-hover:text-[var(--primary-strong)]">
+                                {question}
+                              </span>
+                              <span className="mt-0.5 block text-sm leading-snug text-[var(--muted)]">{hint}</span>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 ) : (
-                  <article key={index} aria-label="Answer" className="min-w-0">
-                    <AssistantAnswer content={message.content} />
-                    <div className="mt-3 flex items-center gap-2 text-sm text-[var(--muted)]">
-                      {message.source && <span>{sourceLabels[message.source]}</span>}
-                      <CopyButton
-                        text={message.content}
-                        label="Copy answer"
-                        className="inline-flex size-9 items-center justify-center rounded-[var(--radius-md)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
+                  <>
+                    <h2 className="atlas-display text-[1.875rem] leading-tight sm:text-[2.25rem] text-[var(--foreground)]">
+                      {repositoryLoading
+                        ? "Loading the projects"
+                        : off
+                          ? "CodeSage can't answer right now"
+                          : loadError
+                            ? "The projects could not be loaded"
+                            : repositories.length > 0
+                              ? "Choose a project first"
+                              : "No project is ready yet"}
+                    </h2>
+                    <p className="mt-2 max-w-[56ch] text-[0.9375rem] leading-relaxed text-[var(--muted-strong)]">
+                      {repositoryLoading
+                        ? "After a quiet time, the free server needs about a minute to start."
+                        : loadError
+                          ? errorMessage(loadError)
+                          : repositories.length > 0
+                            ? "Your questions are always about one project."
+                            : "You can ask questions as soon as the code of a project has been read."}
+                    </p>
+                    {!repositoryLoading && !loadError && repositories.length === 0 && (
+                      <Link href="/dashboard" className={buttonClass("quiet", "mt-5 h-11 w-fit")}>
+                        Go to the dashboard
+                      </Link>
+                    )}
+                  </>
+                )}
+              </>
+            ) : (
+              <div className="grid gap-9">
+                {shown.map((message, index) =>
+                  message.role === "user" ? (
+                    <article key={index} ref={index === lastQuestion ? lastQuestionRef : undefined} aria-label="Your question">
+                      <p className="ml-auto w-fit max-w-[min(92%,56ch)] whitespace-pre-wrap break-words rounded-[1.125rem] bg-[var(--primary-soft)] px-5 py-3 text-base leading-relaxed text-[var(--foreground)]">
+                        {message.content}
+                      </p>
+                    </article>
+                  ) : (
+                    <article key={index} aria-label="Answer" className="min-w-0">
+                      <AssistantAnswer content={message.content} />
+                      <AnswerFooter
+                        message={message}
+                        open={shownAnswer === message.content}
+                        onClick={() => {
+                          if (shownAnswer === message.content) onToggleSources();
+                          else {
+                            onShowSources({
+                              question: shown[index - 1]?.content ?? "",
+                              answer: message.content,
+                              source: message.source ?? "direct",
+                            });
+                          }
+                        }}
                       />
-                    </div>
-                  </article>
-                ),
-              )}
+                    </article>
+                  ),
+                )}
 
-              {loading && (
-                <div className="text-sm text-[var(--muted-strong)]">
-                  <p className="flex items-center gap-2.5">
-                    <LoaderCircle size={15} className="animate-spin text-[var(--primary)] motion-reduce:animate-none" aria-hidden="true" />
-                    Reading the code
-                    <button type="button" onClick={stop} className="min-h-9 px-1 font-medium text-[var(--foreground)] underline underline-offset-4">
-                      Stop
-                    </button>
-                  </p>
-                  {slow && (
-                    <p className="mt-1">This takes longer than usual. The free server may be starting, that can take about a minute.</p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                {loading && (
+                  <div className="text-sm text-[var(--muted-strong)]">
+                    <p className="flex items-center gap-2.5">
+                      <LoaderCircle
+                        size={15}
+                        className="animate-spin text-[var(--primary)] motion-reduce:animate-none"
+                        aria-hidden="true"
+                      />
+                      Reading the code
+                      <button
+                        type="button"
+                        onClick={stop}
+                        className="min-h-9 px-1 font-medium text-[var(--foreground)] underline underline-offset-4"
+                      >
+                        Stop
+                      </button>
+                    </p>
+                    {slow && (
+                      <p className="mt-1">
+                        This takes longer than usual. The free server may be starting, that can take about a minute.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="shrink-0 pb-4">
+        <div className={cn(COLUMN, "shrink-0 pb-4 pt-2")}>
+          {off && !error && shown.length > 0 && (
+            <p
+              role="alert"
+              className="mb-3 rounded-[var(--radius-md)] border border-[var(--warning-line)] bg-[var(--warning-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--foreground)]"
+            >
+              {errorMessage(loadError)}
+            </p>
+          )}
           {error && (
             <div
               role="alert"
@@ -467,7 +513,7 @@ export function ChatWorkspace({
 
           <form
             onSubmit={submitForm}
-            className="rounded-[var(--radius-lg)] border border-[var(--control)] bg-[var(--surface)] p-2 focus-within:border-[var(--focus)] focus-within:ring-1 focus-within:ring-[var(--focus)]"
+            className="flex items-end gap-2 rounded-[1.125rem] border border-[var(--control)] bg-[var(--surface)] p-2 shadow-[var(--shadow)] focus-within:border-[var(--focus)] focus-within:ring-1 focus-within:ring-[var(--focus)]"
           >
             <textarea
               id="question-input"
@@ -476,19 +522,22 @@ export function ChatWorkspace({
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleComposerKeyDown}
-              disabled={!activeRepository || loading}
+              disabled={!activeRepository || off || loading}
               maxLength={MAX_QUESTION_CHARS}
-              rows={2}
-              className="max-h-40 min-h-14 w-full resize-none border-0 bg-transparent px-2.5 py-2 text-base leading-6 text-[var(--foreground)] outline-none [field-sizing:content] placeholder:text-[var(--muted)] disabled:cursor-not-allowed sm:text-[0.9375rem]"
+              rows={1}
+              className="thin-scroll max-h-48 min-h-11 w-full min-w-0 resize-none border-0 bg-transparent px-3 py-2.5 text-base leading-6 text-[var(--foreground)] outline-none [field-sizing:content] placeholder:text-[var(--muted)] disabled:cursor-not-allowed"
             />
-            <div className="flex items-center justify-between gap-3 pl-2.5">
-              <span className="text-xs text-[var(--muted)]">Answers can be wrong. Check them in the code.</span>
-              <Button type="submit" variant="primary" aria-label="Submit question" disabled={!canSubmit}>
-                Send
-                <ArrowUp size={15} aria-hidden="true" />
-              </Button>
-            </div>
+            <Button
+              type="submit"
+              variant="primary"
+              aria-label="Submit question"
+              disabled={!canSubmit}
+              className="size-11 shrink-0 rounded-[0.75rem] px-0"
+            >
+              <ArrowUp size={19} aria-hidden="true" />
+            </Button>
           </form>
+          <p className="mt-2.5 text-center text-xs text-[var(--muted)]">Answers can be wrong. Check them in the code.</p>
         </div>
       </div>
     </main>

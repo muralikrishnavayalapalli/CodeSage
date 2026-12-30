@@ -3,7 +3,8 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeStore } from "@/lib/store";
 import { fakeApi } from "@/test/fake-api";
-import { RepositoryOnboarding } from "./repository-onboarding";
+import { AddProjectForm } from "./add-project-form";
+import { JobQueue } from "./job-queue";
 
 const DAILY = "The daily Gemini embedding limit is reached. Try again tomorrow.";
 type Status = { status: string; stage?: string; error?: string | null; attempts?: number };
@@ -14,7 +15,7 @@ const status = (jobId: string, value: Status, elapsed = 1) => ({
 });
 
 function open(onComplete = vi.fn()) {
-  render(<Provider store={store}><RepositoryOnboarding onComplete={onComplete} /></Provider>);
+  render(<Provider store={store}><AddProjectForm onAdded={() => {}} /><JobQueue onComplete={onComplete} /></Provider>);
   return onComplete;
 }
 const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
@@ -25,7 +26,7 @@ async function add(url = "https://github.com/o/r") {
   await pass(50);
 }
 
-describe("RepositoryOnboarding", () => {
+describe("Adding a project", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: false });
     window.localStorage.clear();

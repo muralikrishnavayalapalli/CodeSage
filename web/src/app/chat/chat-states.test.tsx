@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { chooseProject } from "@/test/choose-project";
 import { makeStore } from "@/lib/store";
 import { fakeApi } from "@/test/fake-api";
 import ChatPage from "./page";
@@ -28,7 +29,7 @@ describe("Chat states", () => {
     await open(() => new Promise<{ body: unknown }>((done) => { finish = done; }));
     ask("What is in A?");
     await wait();
-    fireEvent.change(screen.getByTestId("repository-select"), { target: { value: "owner/b" } });
+    chooseProject("owner/b");
     await wait();
     expect(screen.getByLabelText("Question")).toBeEnabled();
     finish({ body: { answer: "Secret of A", source: "kb" } });

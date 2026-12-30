@@ -3,7 +3,7 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeStore } from "@/lib/store";
 import { fakeApi } from "@/test/fake-api";
-import { ApplicationShell } from "./application-shell";
+import DashboardPage from "@/app/dashboard/page";
 
 const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
@@ -17,7 +17,7 @@ describe("Connection state", () => {
     [504, "UPSTREAM_TIMEOUT", "Server is starting"],
   ])("names the real reason for %i %s", async (status, code, label) => {
     fakeApi(() => ({ status, body: { error: code } }));
-    render(<Provider store={makeStore()}><ApplicationShell /></Provider>);
+    render(<Provider store={makeStore()}><DashboardPage /></Provider>);
     await pass(100);
     expect(screen.getByText(label)).toBeInTheDocument();
   });
@@ -29,7 +29,7 @@ describe("Connection state", () => {
       if (path === "config") return { body: { ingestion: false } };
       return { body: path === "metrics" ? { latency: [] } : [{ repo_name: "o/r", points: 3 }] };
     });
-    render(<Provider store={makeStore()}><ApplicationShell /></Provider>);
+    render(<Provider store={makeStore()}><DashboardPage /></Provider>);
     await pass(100);
     awake = true;
     await pass(30_000);

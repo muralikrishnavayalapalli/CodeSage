@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
@@ -6,7 +7,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant
 
 const variants: Record<Variant, string> = {
   primary:
-    "border-transparent bg-[var(--primary)] font-semibold text-[var(--on-primary)] hover:bg-[var(--primary-strong)]",
+    "border-transparent bg-[var(--accent-solid)] font-semibold text-[var(--on-accent)] hover:bg-[var(--accent-hover)]",
   quiet:
     "border-[var(--border-strong)] bg-[var(--surface)] font-medium text-[var(--foreground)] hover:border-[var(--control)] hover:bg-[var(--surface-hover)]",
 };
@@ -53,5 +54,19 @@ export function Surface({
     >
       {children}
     </Element>
+  );
+}
+
+export function IconTile({ icon: Icon, className }: { icon: LucideIcon; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--primary-soft)] text-[var(--primary-strong)]",
+        className,
+      )}
+    >
+      <Icon size={18} strokeWidth={2} />
+    </span>
   );
 }

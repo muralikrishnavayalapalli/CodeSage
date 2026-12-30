@@ -100,22 +100,6 @@ def test_wrong_label_is_reported():
     assert prepare_repos.missing_labels(chunks, [example]) == ["x: a.py beta"]
 
 
-def test_embedding_waits_after_a_full_limit_and_loses_nothing(monkeypatch):
-    waits, calls = [], []
-    monkeypatch.setattr(prepare_repos.time, "sleep", waits.append)
-
-    def embed(texts):
-        calls.append(len(texts))
-        if len(calls) == 2:
-            error = RuntimeError("limit")
-            error.code = 429
-            raise error
-        return [[0.0]] * len(texts)
-
-    assert len(prepare_repos.patient(embed)(["t"] * 120)) == 120
-    assert calls == [50, 50, 50, 20] and len(waits) == 1
-
-
 def test_dataset_covers_several_languages_and_questions_without_answer():
     meta, examples = bench.load_dataset(bench.DEFAULT_DATASET)
     names = {r["name"] for r in meta["repositories"]}

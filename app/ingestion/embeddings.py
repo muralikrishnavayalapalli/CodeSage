@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 import threading
+import time
 from collections import Counter
 from typing import Iterable
 
@@ -15,6 +16,9 @@ from app.config import settings
 from app.ingestion.chunker import default_token_counter
 
 _TOKEN_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|[0-9]+|[^\W\s]", re.UNICODE)
+# The free plan allows about 100 texts per minute, so a larger repository must wait.
+LIMIT_WAIT_SECONDS = 65
+LIMIT_TRIES = 6
 _client = None
 _client_lock = threading.Lock()
 
@@ -31,7 +35,23 @@ def get_client():
     return _client
 
 
-def _embed(texts: list[str], task_type: str) -> list[list[float]]:
+def _wait_at_limit(call):
+    """Repeat the call after a limit per minute. A limit per day needs a new day."""
+    for attempt in range(1, LIMIT_TRIES + 1):
+        try:
+            return call()
+        except Exception as exc:
+            if getattr(exc, "code", None) != 429:
+                raise
+            if "PerDay" in str(exc):
+                raise RuntimeError("The daily Gemini embedding limit is reached. Try again tomorrow.") from exc
+            if attempt == LIMIT_TRIES:
+                raise
+            print(f"[embeddings] limit per minute reached, waiting {LIMIT_WAIT_SECONDS} seconds")
+            time.sleep(LIMIT_WAIT_SECONDS)
+
+
+def _embed(texts: list[str], task_type: str, wait: bool = False) -> list[list[float]]:
     if not texts:
         return []
     client = get_client()
@@ -39,14 +59,18 @@ def _embed(texts: list[str], task_type: str) -> list[list[float]]:
     batch_size = settings.embedding_batch_size
     for start in range(0, len(texts), batch_size):
         batch = texts[start : start + batch_size]
-        response = client.models.embed_content(
-            model=settings.embed_model,
-            contents=batch,
-            config=types.EmbedContentConfig(
-                task_type=task_type,
-                output_dimensionality=settings.embedding_dimensions,
-            ),
-        )
+
+        def call():
+            return client.models.embed_content(
+                model=settings.embed_model,
+                contents=batch,
+                config=types.EmbedContentConfig(
+                    task_type=task_type,
+                    output_dimensionality=settings.embedding_dimensions,
+                ),
+            )
+
+        response = _wait_at_limit(call) if wait else call()
         embeddings = getattr(response, "embeddings", None) or []
         if len(embeddings) != len(batch):
             raise RuntimeError(
@@ -64,8 +88,8 @@ def _embed(texts: list[str], task_type: str) -> list[list[float]]:
 
 
 def embed_documents(texts: list[str]) -> list[list[float]]:
-    """Embed code chunks as retrieval documents."""
-    return _embed(texts, "RETRIEVAL_DOCUMENT")
+    """Embed code chunks as retrieval documents. Waits when the limit per minute is reached."""
+    return _embed(texts, "RETRIEVAL_DOCUMENT", wait=True)
 
 
 def embed_query(text: str) -> list[float]:

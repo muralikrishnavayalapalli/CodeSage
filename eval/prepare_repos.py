@@ -13,15 +13,12 @@ from __future__ import annotations
 import argparse
 import subprocess
 import tempfile
-import time
 from pathlib import Path
 
 from app.config import settings
 from app.ingestion import embed_store
 from app.ingestion.chunker import chunk_repo
 from eval.retrieval_benchmark import DEFAULT_DATASET, load_dataset
-
-BATCH, WAIT_SECONDS, TRIES = 50, 65, 6
 
 
 def require_eval_collection() -> None:
@@ -56,26 +53,6 @@ def missing_labels(chunks, examples) -> list[str]:
     ]
 
 
-def patient(embed):
-    """Embed in small groups and wait when the free limit is reached."""
-
-    def run(texts):
-        vectors = []
-        for start in range(0, len(texts), BATCH):
-            for attempt in range(1, TRIES + 1):
-                try:
-                    vectors += embed(texts[start : start + BATCH])
-                    break
-                except Exception as exc:
-                    if getattr(exc, "code", None) != 429 or attempt == TRIES:
-                        raise
-                    print(f"    limit reached at {start} of {len(texts)}, waiting {WAIT_SECONDS} seconds")
-                    time.sleep(WAIT_SECONDS)
-        return vectors
-
-    return run
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Index the evaluation repositories.")
     parser.add_argument("--repo", help="Only this repository, as owner/name.")
@@ -87,7 +64,6 @@ def main() -> None:
         raise SystemExit(f"{args.repo} is not in the dataset.")
     if not args.check:
         require_eval_collection()
-        embed_store.embed_documents = patient(embed_store.embed_documents)
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         for repo in repositories:

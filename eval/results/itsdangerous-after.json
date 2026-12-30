@@ -1,0 +1,593 @@
+{
+  "metadata": {
+    "generated_at": "2026-12-29T18:53:17.144690+00:00",
+    "repositories": [
+      "pallets/itsdangerous"
+    ],
+    "git_commit_sha": "7d447587de992ebc900e954b31a371c3e6905d7e",
+    "indexed_commit_sha": {
+      "pallets/itsdangerous": "672971d66a2ef9f85151e53283113f33d642dabd"
+    },
+    "labels_fit_the_index": true,
+    "dataset_name": "codesage-retrieval-v2",
+    "dataset_version": "2.1.0",
+    "embedding_model": "gemini-embedding-001",
+    "router_model": "openai/gpt-oss-20b",
+    "grader_model": "openai/gpt-oss-120b",
+    "retrieval_top_k": 3,
+    "evaluation_cutoffs": [
+      1,
+      3
+    ]
+  },
+  "summary": {
+    "examples": 9,
+    "errors": 0,
+    "passed": 7,
+    "route_accuracy": 0.8888888888888888,
+    "kb_examples": 7,
+    "right_code_found": 6,
+    "right_code_found_but_graded_weak": 0,
+    "right_code_missing_but_graded_good": 1,
+    "no_answer_questions": 2,
+    "no_answer_refused": 1,
+    "recall@1": 0.21428571428571427,
+    "precision@1": 0.2857142857142857,
+    "mrr@1": 0.5238095238095238,
+    "recall@3": 0.7857142857142857,
+    "precision@3": 0.2857142857142857,
+    "mrr@3": 0.5238095238095238,
+    "answers": 7,
+    "answers_without_source": 0,
+    "answers_with_invented_source": 0
+  },
+  "per_repository": {
+    "pallets/itsdangerous": {
+      "examples": 9,
+      "errors": 0,
+      "passed": 7,
+      "route_accuracy": 0.8888888888888888,
+      "kb_examples": 7,
+      "right_code_found": 6,
+      "right_code_found_but_graded_weak": 0,
+      "right_code_missing_but_graded_good": 1,
+      "no_answer_questions": 2,
+      "no_answer_refused": 1,
+      "recall@1": 0.21428571428571427,
+      "precision@1": 0.2857142857142857,
+      "mrr@1": 0.5238095238095238,
+      "recall@3": 0.7857142857142857,
+      "precision@3": 0.2857142857142857,
+      "mrr@3": 0.5238095238095238,
+      "answers": 7,
+      "answers_without_source": 0,
+      "answers_with_invented_source": 0
+    }
+  },
+  "results": [
+    {
+      "id": "it-001",
+      "question": "How does it notice that a token is too old?",
+      "repo_name": "pallets/itsdangerous",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "itsdangerous token expiration detection, how does it check if a token is too old, max_age, timestamp, verify, TimedJSONWebSignatureSerializer, TimedSerializer, get_timestamp, signature validation",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/itsdangerous/timed.py",
+          "symbol": "TimestampSigner.unsign"
+        }
+      ],
+      "expected_answer": [
+        "Compares the time stored in the token with the current time",
+        "Raises SignatureExpired when the age is more than max_age"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "tests/test_itsdangerous/test_timed.py",
+          "function_name": "TestTimedSerializer",
+          "parent_symbol": null,
+          "start_line": 96,
+          "end_line": 115
+        },
+        {
+          "file_path": "README.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 50
+        },
+        {
+          "file_path": "src/itsdangerous/timed.py",
+          "function_name": "TimestampSigner.unsign",
+          "parent_symbol": "TimestampSigner",
+          "start_line": 138,
+          "end_line": 158
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 0.3333333333333333,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "The signer extracts the timestamp that was stored in the token, computes how long ago that timestamp was, and raises an error when the elapsed time exceeds the allowed limit.\n\nIn `src/itsdangerous/timed.py` the `TimestampSigner.unsign` method does the check:\n\n* It first obtains the token’s timestamp (`ts_int`) and then calculates the age with  \n\n```python\nage = self.get_timestamp() - ts_int\n```  \n(lines 138‑142).\n\n* If a `max_age` value was supplied, it compares the computed `age` to that limit:  \n\n```python\nif age > max_age:\n    raise SignatureExpired(\n        f\"Signature age {age} > {max_age} seconds\",\n        payload=value,\n        date_signed=self.timestamp_to_datetime(ts_int),\n    )\n```  \n(lines 144‑149).\n\nWhen the age is greater than `max_age` (i.e., the token is too old), a `SignatureExpired` exception is raised, signalling that the token has expired. This is how the library “notices” that a token is too old.",
+      "source_count": 2,
+      "invented_sources": []
+    },
+    {
+      "id": "it-002",
+      "question": "How can I change my secret key without breaking old tokens?",
+      "repo_name": "pallets/itsdangerous",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "itsdangerous secret key rotation old tokens compatibility token verification key change",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "symbol": "Signer.verify_signature"
+        },
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "symbol": "_make_keys_list"
+        }
+      ],
+      "expected_answer": [
+        "Pass a list of keys, from oldest to newest",
+        "The newest key signs, and all keys are tried when a token is checked"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "README.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 50
+        },
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "function_name": "Signer.secret_key",
+          "parent_symbol": "Signer",
+          "start_line": 175,
+          "end_line": 180
+        },
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "function_name": "Signer",
+          "parent_symbol": null,
+          "start_line": 76,
+          "end_line": 107
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        },
+        "@3": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        }
+      },
+      "answer": "You can rotate the key by passing **a list of keys** to the signer/serializer instead of a single string.  \nThe list must be ordered **oldest → newest**; the `Signer` will always use the last element as the current signing key (the “secret_key” property returns `self.secret_keys[-1]`【src/itsdangerous/signer.py:175-180】).  \nWhen loading a token the signer will try each key in the list, so any token that was created with a previous key will still verify.\n\n**Steps**\n\n1. Keep the original key in the list.  \n2. Append the new key to the end of the list.  \n3. Pass that list to `URLSafeSerializer`, `TimedSerializer`, etc.\n\n```python\n# old key that signed existing tokens\nold_key = \"old-secret\"\n\n# new key you want to start using\nnew_key = \"new-secret\"\n\n# give the serializer the full rotation list (old → new)\nserializer = URLSafeSerializer([old_key, new_key], salt=\"auth\")\n```\n\n* New tokens will be signed with `new_key` (the newest entry).  \n* Tokens that were signed with `old_key` will still load because the signer iterates over `self.secret_keys` and verifies with each one.\n\nThe ability to pass a list for key rotation is documented in the `Signer` constructor docstring: “list of keys, oldest to newest, to support key rotation”【src/itsdangerous/signer.py:76-107】. By using this feature you can change your secret key without breaking existing tokens.",
+      "source_count": 2,
+      "invented_sources": []
+    },
+    {
+      "id": "it-003",
+      "question": "How is a long token made shorter before it goes into a link?",
+      "repo_name": "pallets/itsdangerous",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "URLSafeSerializer base64 token shortening",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/itsdangerous/url_safe.py",
+          "symbol": "URLSafeSerializerMixin.dump_payload"
+        }
+      ],
+      "expected_answer": [
+        "Compresses the data with zlib, only if that makes it shorter",
+        "Adds a dot in front to show that it is compressed"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "README.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 50
+        },
+        {
+          "file_path": "src/itsdangerous/url_safe.py",
+          "function_name": "URLSafeSerializerMixin.dump_payload",
+          "parent_symbol": "URLSafeSerializerMixin",
+          "start_line": 55,
+          "end_line": 69
+        },
+        {
+          "file_path": "src/itsdangerous/url_safe.py",
+          "function_name": "URLSafeSerializerMixin.load_payload",
+          "parent_symbol": "URLSafeSerializerMixin",
+          "start_line": 23,
+          "end_line": 53
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.5,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 0.5,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "The serializer first tries to **compress** the JSON payload with `zlib`.  \nIn `src/itsdangerous/url_safe.py` the `dump_payload` method (lines 55‑69) does the following:\n\n1. It creates the JSON bytes with `super().dump_payload(obj)` (line 56).  \n2. It compresses those bytes: `compressed = zlib.compress(json)` (line 58).  \n3. It only keeps the compressed version when it is actually shorter – i.e. when `len(compressed) < (len(json) - 1)` (line 60). If this condition is true, `json` is replaced by the compressed data and `is_compressed` is set to `True` (lines 61‑62).  \n4. The (possibly compressed) bytes are then **base‑64 encoded** with `base64_encode(json)` (line 64) so the result can be safely placed in a URL.  \n5. If compression was applied, a leading dot (`b\".\"`) is prepended to the base‑64 string to mark that the payload must be decompressed on load (lines 66‑68).\n\nThus, a long token is made shorter by **zlib‑compressing it when the compressed form is smaller**, then base‑64‑encoding the result (and prefixing a dot to signal compression) before the token is inserted into a link.",
+      "source_count": 7,
+      "invented_sources": []
+    },
+    {
+      "id": "it-004",
+      "question": "How is the real signing key made from my secret and the salt?",
+      "repo_name": "pallets/itsdangerous",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "signing key secret salt",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "symbol": "Signer.derive_key"
+        }
+      ],
+      "expected_answer": [
+        "Combines the salt and the secret with a hash function",
+        "The way is chosen with key_derivation, the default is django-concat"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "function_name": "Signer.__init__",
+          "parent_symbol": "Signer",
+          "start_line": 143,
+          "end_line": 171
+        },
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "function_name": "Signer",
+          "parent_symbol": null,
+          "start_line": 76,
+          "end_line": 107
+        },
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "function_name": "Signer.derive_key",
+          "parent_symbol": "Signer",
+          "start_line": 182,
+          "end_line": 213
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 0.3333333333333333,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "The **real signing key** is not the raw secret you pass in; it is produced by the `Signer.derive_key()` method (see **src/itsdangerous/signer.py:182‑213**).\n\n1. **Select the secret to use** – if no `secret_key` argument is given, the method picks the newest key from `self.secret_keys` (`self.secret_keys[-1]`). Otherwise the supplied value is converted to bytes (`want_bytes`). This is done in the first `if` block (lines 184‑188).\n\n2. **Combine the secret with the salt** according to the configured `key_derivation` (set in `__init__`). The code has four possible branches:\n\n   * **`concat`** – the salt is simply concatenated with the secret, then the configured hash function (`self.digest_method`) is applied and the digest is returned as the signing key.  \n     ```python\n     return self.digest_method(self.salt + secret_key).digest()\n     ```  \n     (lines 190‑191)\n\n   * **`django‑concat`** – the salt, the literal bytes `b\"signer\"`, and the secret are concatenated, hashed, and the digest is returned.  \n     ```python\n     return self.digest_method(self.salt + b\"signer\" + secret_key).digest()\n     ```  \n     (lines 192‑195)\n\n   * **`hmac`** – an HMAC object is created with the secret as the key and the configured hash as the digest mode; the salt is fed to the HMAC via `update()`, and the final HMAC digest becomes the signing key.  \n     ```python\n     mac = hmac.new(secret_key, digestmod=self.digest_method)\n     mac.update(self.salt)\n     return mac.digest()\n     ```  \n     (lines 196‑199)\n\n   * **`none`** – no derivation is performed; the secret itself is returned unchanged.  \n     (lines 200‑201)\n\n3. If an unknown `key_derivation` value is supplied, a `TypeError` is raised (line 203).\n\nThus, the **real signing key** is derived by either hashing `salt+secret`, hashing `salt+\"signer\"+secret`, HMAC‑ing the salt with the secret, or simply using the secret directly, depending on the `key_derivation` setting. The salt is always taken from `self.salt`, which is set in `__init__` (see **src/itsdangerous/signer.py:143‑155**).",
+      "source_count": 8,
+      "invented_sources": []
+    },
+    {
+      "id": "it-005",
+      "question": "Where are two signatures compared in a safe way?",
+      "repo_name": "pallets/itsdangerous",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "hmac.compare_digest signature compare",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "symbol": "SigningAlgorithm"
+        }
+      ],
+      "expected_answer": [
+        "In SigningAlgorithm.verify_signature, with hmac.compare_digest"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "function_name": "SigningAlgorithm",
+          "parent_symbol": null,
+          "start_line": 15,
+          "end_line": 28
+        },
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "function_name": "Signer",
+          "parent_symbol": null,
+          "start_line": 76,
+          "end_line": 107
+        },
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "function_name": "MODULE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 12
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "The signatures are compared safely in the **`SigningAlgorithm.verify_signature`** method, which uses `hmac.compare_digest` to perform a constant‑time comparison:\n\n* **File:** `src/itsdangerous/signer.py`  \n* **Lines:** 15‑28 – the `verify_signature` method returns  \n\n```python\nreturn hmac.compare_digest(sig, self.get_signature(key, value))\n```  \n\nThis is the place where two signatures are compared in a timing‑attack‑resistant (safe) way.",
+      "source_count": 1,
+      "invented_sources": []
+    },
+    {
+      "id": "it-006",
+      "question": "Can I look inside a token without checking its signature?",
+      "repo_name": "pallets/itsdangerous",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "itsdangerous URLSafeSerializer decode token without verifying signature",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/itsdangerous/serializer.py",
+          "symbol": "Serializer.loads_unsafe"
+        },
+        {
+          "file_path": "src/itsdangerous/serializer.py",
+          "symbol": "Serializer._loads_unsafe_impl"
+        }
+      ],
+      "expected_answer": [
+        "Yes, with loads_unsafe",
+        "It also returns if the signature was valid, and it is meant only for debugging"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "src/itsdangerous/serializer.py",
+          "function_name": "Serializer.loads_unsafe",
+          "parent_symbol": "Serializer",
+          "start_line": 349,
+          "end_line": 365
+        },
+        {
+          "file_path": "README.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 50
+        },
+        {
+          "file_path": "docs/conf.py",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 47
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.5,
+          "precision_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 2
+        },
+        "@3": {
+          "recall_at_k": 0.5,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 2
+        }
+      },
+      "answer": "Yes. The library provides a method that lets you decode a token **without** verifying its signature.\n\n* In `src/itsdangerous/serializer.py` the `Serializer.loads_unsafe` method is defined (lines 349‑365). Its docstring states:\n\n> “Like `loads` but **without verifying the signature**… The return value is `(signature_valid, payload)`… This function never fails. Use it for debugging only…”【src/itsdangerous/serializer.py:349-365】.\n\nThus you can call `serializer.loads_unsafe(token)` to look at the payload inside the token while skipping signature validation (the first element of the returned tuple tells you whether the signature would have been valid). This is intended only for debugging and can be dangerous if the serializer can execute code (e.g., a pickle serializer).",
+      "source_count": 2,
+      "invented_sources": []
+    },
+    {
+      "id": "it-007",
+      "question": "Why can I not use a letter as the separator?",
+      "repo_name": "pallets/itsdangerous",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "itsdangerous separator letter cannot be used as separator validation check in serializer",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "symbol": "Signer.__init__"
+        }
+      ],
+      "expected_answer": [
+        "Letters can be part of the signature itself",
+        "Signer raises a ValueError for letters, digits and - _ ="
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "tests/test_itsdangerous/test_signer.py",
+          "function_name": "TestSigner.test_invalid_separator",
+          "parent_symbol": "TestSigner",
+          "start_line": 61,
+          "end_line": 65
+        },
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "function_name": "Signer.__init__",
+          "parent_symbol": "Signer",
+          "start_line": 143,
+          "end_line": 171
+        },
+        {
+          "file_path": "tests/test_itsdangerous/test_signer.py",
+          "function_name": "TestSigner.test_no_separator",
+          "parent_symbol": "TestSigner",
+          "start_line": 34,
+          "end_line": 40
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.5,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 0.5,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "The `Signer` constructor explicitly forbids any separator that could appear inside the generated signature.  \n\nIn **src/itsdangerous/signer.py** the separator is converted to bytes and then checked:\n\n```python\nself.sep: bytes = want_bytes(sep)\n\nif self.sep in _base64_alphabet:\n    raise ValueError(\n        \"The given separator cannot be used because it may be\"\n        \" contained in the signature itself. ASCII letters,\"\n        \" digits, and '-_=' must not be used.\"\n    )\n```\n*(lines 146‑152)*【src/itsdangerous/signer.py:143-171】\n\n`_base64_alphabet` contains all characters that may be produced by the base‑64‑like encoding used for the signature, i.e. **ASCII letters, digits, and the characters “‑_=”**. Because a letter is a member of this alphabet, the condition `self.sep in _base64_alphabet` evaluates to `True`, and the constructor raises a `ValueError`.\n\nThe test suite confirms this behavior:\n\n```python\ndef test_invalid_separator(self, signer_factory):\n    with pytest.raises(ValueError) as exc_info:\n        signer_factory(sep=\"-\")\n    assert \"separator cannot be used\" in str(exc_info.value)\n```\n*(lines 61‑65)*【tests/test_itsdangerous/test_signer.py:61-65】\n\nThus, a letter (or any character that belongs to the base‑64 alphabet) cannot be used as the separator because it might be present in the signature itself, making the separator ambiguous and causing the `Signer` to reject it with a `ValueError`.",
+      "source_count": 4,
+      "invented_sources": []
+    },
+    {
+      "id": "it-008",
+      "question": "In which database table are the tokens saved?",
+      "repo_name": "pallets/itsdangerous",
+      "expected_route": "kb",
+      "actual_route": "web",
+      "route_correct": false,
+      "rewritten_question": null,
+      "kb_grade": null,
+      "error": null,
+      "answerable": false,
+      "expected_items": [],
+      "expected_answer": [],
+      "retrieved_count": 0,
+      "retrieved_items": [],
+      "retrieval_metrics": {},
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    },
+    {
+      "id": "it-009",
+      "question": "How does it send a token to a user by email?",
+      "repo_name": "pallets/itsdangerous",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "send token via email function",
+      "kb_grade": "weak",
+      "error": null,
+      "answerable": false,
+      "expected_items": [],
+      "expected_answer": [],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "README.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 50
+        },
+        {
+          "file_path": ".github/pull_request_template.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 25
+        },
+        {
+          "file_path": "src/itsdangerous/signer.py",
+          "function_name": "MODULE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 12
+        }
+      ],
+      "retrieval_metrics": {},
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    }
+  ]
+}

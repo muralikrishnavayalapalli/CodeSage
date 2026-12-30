@@ -65,5 +65,4 @@ backup/
 check_jobs.py
 debug_jobs.py
 embed_store_head.txt
-eval/results/codesage-retrieval.json
 findings.md

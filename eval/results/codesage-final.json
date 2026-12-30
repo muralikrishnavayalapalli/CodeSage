@@ -1,0 +1,684 @@
+{
+  "metadata": {
+    "generated_at": "2026-12-30T09:53:59.432692+00:00",
+    "repositories": [
+      "muralikrishnavayalapalli/codesage"
+    ],
+    "git_commit_sha": "783821f0dcd919aa41931cdac0108028d550dfbf",
+    "indexed_commit_sha": {
+      "muralikrishnavayalapalli/codesage": "7ffd151bfb4bb98a4627f80a88b6b999bd9ce080"
+    },
+    "labels_fit_the_index": true,
+    "dataset_name": "codesage-retrieval-v2",
+    "dataset_version": "2.1.0",
+    "embedding_model": "gemini-embedding-001",
+    "router_model": "openai/gpt-oss-20b",
+    "grader_model": "openai/gpt-oss-120b",
+    "retrieval_top_k": 3,
+    "evaluation_cutoffs": [
+      1,
+      3
+    ]
+  },
+  "summary": {
+    "examples": 11,
+    "errors": 0,
+    "passed": 9,
+    "questions_with_backup_model": 1,
+    "route_accuracy": 1.0,
+    "kb_examples": 7,
+    "right_code_found": 6,
+    "right_code_found_but_graded_weak": 0,
+    "right_code_missing_but_graded_good": 1,
+    "no_answer_questions": 2,
+    "no_answer_refused": 2,
+    "recall@1": 0.35714285714285715,
+    "precision@1": 0.42857142857142855,
+    "mrr@1": 0.5952380952380952,
+    "recall@3": 0.7142857142857143,
+    "precision@3": 0.2857142857142857,
+    "mrr@3": 0.5952380952380952,
+    "answers": 7,
+    "answers_without_source": 0,
+    "answers_with_invented_source": 1
+  },
+  "per_repository": {
+    "muralikrishnavayalapalli/codesage": {
+      "examples": 11,
+      "errors": 0,
+      "passed": 9,
+      "questions_with_backup_model": 1,
+      "route_accuracy": 1.0,
+      "kb_examples": 7,
+      "right_code_found": 6,
+      "right_code_found_but_graded_weak": 0,
+      "right_code_missing_but_graded_good": 1,
+      "no_answer_questions": 2,
+      "no_answer_refused": 2,
+      "recall@1": 0.35714285714285715,
+      "precision@1": 0.42857142857142855,
+      "mrr@1": 0.5952380952380952,
+      "recall@3": 0.7142857142857143,
+      "precision@3": 0.2857142857142857,
+      "mrr@3": 0.5952380952380952,
+      "answers": 7,
+      "answers_without_source": 0,
+      "answers_with_invented_source": 1
+    }
+  },
+  "results": [
+    {
+      "id": "cs-001",
+      "question": "How does the AST chunker collect class and function nodes into code chunks?",
+      "repo_name": "muralikrishnavayalapalli/codesage",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "AST chunker collect class and function nodes into code chunks implementation details",
+      "kb_grade": "good",
+      "error": null,
+      "backup_models": [],
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "app/ingestion/chunker.py",
+          "symbol": "extract_chunks"
+        }
+      ],
+      "expected_answer": [
+        "Traverses the syntax tree iteratively",
+        "Recognizes class and function node types",
+        "Preserves file paths and source line ranges"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "app/ingestion/chunker.py",
+          "function_name": "extract_chunks",
+          "parent_symbol": null,
+          "start_line": 629,
+          "end_line": 647
+        },
+        {
+          "file_path": "CodeSage_Implementation_Guide.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 657,
+          "end_line": 679
+        },
+        {
+          "file_path": "app/ingestion/chunker.py",
+          "function_name": "extract_chunks",
+          "parent_symbol": null,
+          "start_line": 659,
+          "end_line": 684
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "The AST‑aware chunker walks the tree‑sitter parse tree with an explicit **stack** and, for every node that represents a top‑level class or function, decides whether to emit a whole‑symbol chunk or to split it further.\n\n1. **Iterative traversal** – The function builds a stack that contains tuples of *(node, parent_symbol, class_prefix)* for every child of the root node, reversed so that the first child is processed first【app/ingestion/chunker.py:629-647】.  \n   While the stack is not empty it pops a node and examines its type.\n\n2. **Class handling** – When the popped node’s type is in `CLASS_NODE_TYPES` the code treats it as a class symbol【app/ingestion/chunker.py:659-684】.  \n   * It computes the start of the symbol with `_symbol_start(node)` and extracts the raw source text between `start.start_byte` and `node.end_byte`【app/ingestion/chunker.py:659-684】.  \n   * The fully‑qualified name is built from the node’s own name and the current `parent_sym` via `_fully_qualified_name`【app/ingestion/chunker.py:659-684】.\n\n3. **Size check** – The raw class text is passed to the injected `token_counter`. If the token count is **≤ target_tokens**, the class is considered “normal‑sized” and a single `CodeChunk` is created:  \n   * The line range (`start_line`, `end_line`) is derived from the node’s start and end points【app/ingestion/chunker.py:659-684】.  \n   * The range is recorded in `covered` so later passes know those lines are already chunked【app/ingestion/chunker.py:659-684】.  \n   * A `CodeChunk` containing the file path, fully‑qualified name, line range, raw content, imports, and the parent symbol is appended to `chunks`【app/ingestion/chunker.py:659-684】.\n\n4. **Oversized class** – If the token count exceeds `target_tokens`, the whole class is **not** emitted. Instead the algorithm prepares to split the class:  \n   * It retrieves the class body node with `_get_body_node(node)` and extracts any class‑level prefix (e.g., decorators, inheritance clause) via `_extract_class_prefix`【app/ingestion/chunker.py:659-684】.  \n   * The class itself is **not** added to `chunks`; the loop will later descend into its members (methods, inner classes) so that each member can be chunked individually while preserving the class context.\n\n5. **Function handling** – Although the excerpt does not show the function branch, the same pattern is used for nodes whose type is in `FUNCTION_NODE_TYPES`: the function’s raw source is extracted, token‑counted, and either emitted as a single `CodeChunk` (if it fits) or split into smaller chunks (e.g., by further AST‑aware subdivision). The stack‑based traversal guarantees that functions are visited in the same way as classes, and the `parent_symbol` argument propagates the enclosing class name so that function chunks carry the correct fully‑qualified name.\n\nIn summary, the chunker **collects class and function nodes** by iteratively popping them from a stack, extracting their source, measuring token length, and either emitting a whole‑symbol `CodeChunk` (recording its line range in `covered`) or, when the symbol is too large, descending into its body to produce smaller, context‑preserving chunks. All of this logic lives in `app/ingestion/chunker.py` lines 629‑647 (stack setup) and 659‑684 (class‑specific processing).",
+      "source_count": 9,
+      "invented_sources": []
+    },
+    {
+      "id": "cs-002",
+      "question": "How are oversized functions split into smaller chunks?",
+      "repo_name": "muralikrishnavayalapalli/codesage",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "oversized function split into smaller functions refactoring decomposition",
+      "kb_grade": "good",
+      "error": null,
+      "backup_models": [],
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "app/ingestion/chunker.py",
+          "symbol": "_split_oversized_function"
+        },
+        {
+          "file_path": "app/ingestion/chunker.py",
+          "symbol": "_split_statements"
+        }
+      ],
+      "expected_answer": [
+        "Attempts statement-level splitting",
+        "Preserves function header or class context when possible",
+        "Falls back to text splitting with overlap when necessary"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "app/ingestion/chunker.py",
+          "function_name": "_split_oversized_function",
+          "parent_symbol": null,
+          "start_line": 475,
+          "end_line": 506
+        },
+        {
+          "file_path": "CodeSage_Implementation_Guide.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 657,
+          "end_line": 679
+        },
+        {
+          "file_path": "app/ingestion/chunker.py",
+          "function_name": "extract_chunks",
+          "parent_symbol": null,
+          "start_line": 831,
+          "end_line": 846
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.5,
+          "precision_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 2
+        },
+        "@3": {
+          "recall_at_k": 0.5,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 2
+        }
+      },
+      "answer": "The chunker treats a function that is larger than the configured token budget as a **“oversized”** symbol and hands it to the helper `_split_oversized_function`.  \nThe logic inside that helper (see **app/ingestion/chunker.py** lines **475‑506**) works as follows:\n\n1. **Locate the function body** – `_get_body_node(func_node)` returns the AST node that contains the statements of the function (line 476).  \n2. **Extract the signature** – `_extract_func_header(func_node, source)` pulls the textual header (e.g., `def foo(...):`) (line 477).  \n3. **Build a prefix for each chunk** –  \n   * If the function is a method, the class prefix is prepended (`sig_prefix = f\"{short_class}\\n    {hdr}\"`) (lines 479‑482).  \n   * Otherwise the plain header is used (`sig_prefix = hdr`) (line 483).  \n4. **Guard against a header that already exceeds the budget** – the header (or the combined class‑header) is token‑counted with the injected `token_counter`; if it is within ≈10 tokens of the target it is stripped away (lines 485‑490).  \n5. **If the function has no body node** (e.g., a one‑liner or malformed AST), the raw source slice for the whole function is taken and passed to `split_text_with_overlap`, which performs a plain text split with the requested overlap (lines 492‑500).  \n6. **When a body exists**, the body’s children are filtered to keep only real statements, discarding braces, semicolons, etc. (`stmts = [c for c in body.children if c.type not in (\"{\", \"}\", \";\")]`) (line 502).  \n7. **(Not shown in the excerpt)** the list of statements is then grouped into chunks whose token count stays below `target_tokens`, each chunk receiving the previously built `sig_prefix` and the configured `overlap_tokens`. The grouping uses the same `token_counter` and ultimately calls `split_text_with_overlap` on each group.\n\nThe entry point that decides when to invoke this routine is in **app/ingestion/chunker.py** lines **831‑846**. While walking the AST, any node whose type is in `FUNCTION_NODE_TYPES` and whose token count exceeds the budget triggers a call to `_split_oversized_function` (lines 842‑846), and the resulting list of smaller `CodeChunk` objects is appended to the overall result set.\n\nThus, oversized functions are split by:\n\n* extracting their header and body,\n* optionally dropping an overly‑large header,\n* breaking the body into individual statements,\n* recombining those statements into token‑size‑limited groups (with overlap), and\n* feeding each group through the same chunk‑creation pipeline as normal symbols.  \n\nAll of this is driven by the injected `TokenCounter` so the split respects the real tokenizer of the configured embedding model.",
+      "source_count": 10,
+      "invented_sources": []
+    },
+    {
+      "id": "cs-003",
+      "question": "How does CodeSage combine dense and sparse retrieval results?",
+      "repo_name": "muralikrishnavayalapalli/codesage",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "combine dense and sparse retrieval results CodeSage",
+      "kb_grade": "good",
+      "error": null,
+      "backup_models": [],
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "app/ingestion/embed_store.py",
+          "symbol": "search"
+        }
+      ],
+      "expected_answer": [
+        "Creates dense and sparse query vectors",
+        "Uses Qdrant prefetch for both vector types",
+        "Combines results with reciprocal rank fusion"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "README.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 29,
+          "end_line": 58
+        },
+        {
+          "file_path": "app/ingestion/embed_store.py",
+          "function_name": "search",
+          "parent_symbol": null,
+          "start_line": 626,
+          "end_line": 653
+        },
+        {
+          "file_path": "app/ingestion/embed_store.py",
+          "function_name": "search",
+          "parent_symbol": null,
+          "start_line": 655,
+          "end_line": 677
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.5,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 0.5,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "CodeSage first creates **two separate query vectors** for the same user question:\n\n* A dense embedding is produced with `_embed_query(query)` (lines 626‑629)【app/ingestion/embed_store.py:626-629】.  \n* A lexical sparse vector is built with `sparse_vector(query)` and wrapped in a `SparseVector` (lines 630‑633)【app/ingestion/embed_store.py:630-633】.\n\nBoth vectors are sent to Qdrant in a single request using **prefetch** – one prefetch for the dense vector (`using=\"dense\"`) and one for the sparse vector (`using=\"sparse\"`), each limited to `top_k * 2` results (lines 655‑662)【app/ingestion/embed_store.py:655-662】.\n\nThe request then specifies a **fusion query** with `Fusion.RRF` (Reciprocal Rank Fusion) (line 664)【app/ingestion/embed_store.py:664】. Qdrant merges the two result sets by applying RRF, re‑ranking the combined list and finally returning only the top `top_k` points (line 665)【app/ingestion/embed_store.py:665】.\n\nThus, CodeSage combines dense and sparse retrieval results by issuing parallel dense and sparse searches and fusing their scores with Reciprocal Rank Fusion (RRF) to produce a single ranked list of relevant code chunks.",
+      "source_count": 10,
+      "invented_sources": []
+    },
+    {
+      "id": "cs-004",
+      "question": "What metadata is stored with each embedded code chunk?",
+      "repo_name": "muralikrishnavayalapalli/codesage",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "metadata stored for each embedded code chunk",
+      "kb_grade": "good",
+      "error": null,
+      "backup_models": [],
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "app/ingestion/embed_store.py",
+          "symbol": "store_chunks"
+        }
+      ],
+      "expected_answer": [
+        "Repository and file path",
+        "Function name and source line range",
+        "Chunk content, parent symbol, and commit SHA"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "app/ingestion/embed_store.py",
+          "function_name": "store_chunks",
+          "parent_symbol": null,
+          "start_line": 267,
+          "end_line": 290
+        },
+        {
+          "file_path": "app/ingestion/chunker.py",
+          "function_name": "CodeChunk",
+          "parent_symbol": null,
+          "start_line": 70,
+          "end_line": 78
+        },
+        {
+          "file_path": "CodeSage_Implementation_Guide.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 1119,
+          "end_line": 1160
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "The payload that is written for every embedded chunk contains the following pieces of metadata:\n\n| Metadata key | Meaning |\n|--------------|---------|\n| **repo** | The name of the repository the chunk comes from (`repo_name`). |\n| **file_path** | The path of the source file that contains the chunk. |\n| **function_name** | The name of the function (or symbol) that the chunk belongs to. |\n| **start_line** | The first line number of the chunk in the source file. |\n| **end_line** | The last line number of the chunk in the source file. |\n| **content** | The actual source‑code text of the chunk. |\n| **parent_symbol** | The enclosing symbol (e.g., class or outer function) if one exists; otherwise `None`. |\n| **commit_sha** | The Git commit SHA associated with the chunk (may be `None`). |\n| **generation** *(optional)* | A generation identifier that is added only when the `generation` argument is supplied. |\n\nThese fields are assembled in **`app/ingestion/embed_store.py`**, lines **267‑290**, where the `payload` dictionary is built:\n\n```python\npayload = {\n    \"repo\": repo_name,\n    \"file_path\": file_path,\n    \"function_name\": func_name,\n    \"start_line\": start_line,\n    \"end_line\": end_line,\n    \"content\": content,\n    \"parent_symbol\": parent_symbol,\n    \"commit_sha\": commit_sha,\n}\nif generation is not None:\n    payload[\"generation\"] = generation\n```\n\nThus, each embedded code chunk is stored together with the repository name, file location, function name, line range, the chunk’s source text, any parent symbol, the commit SHA, and optionally a generation tag. (The `imports` field defined in `CodeChunk` (`app/ingestion/chunker.py` lines 70‑78) is **not** included in the stored payload.)",
+      "source_count": 2,
+      "invented_sources": []
+    },
+    {
+      "id": "cs-005",
+      "question": "How does the agent retrieve codebase context for a question?",
+      "repo_name": "muralikrishnavayalapalli/codesage",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "agent retrieves codebase context for a question architecture workflow pipeline overview",
+      "kb_grade": "good",
+      "error": null,
+      "backup_models": [],
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "app/agent/nodes.py",
+          "symbol": "retrieve_kb_node"
+        },
+        {
+          "file_path": "app/ingestion/embed_store.py",
+          "symbol": "search"
+        }
+      ],
+      "expected_answer": [
+        "Uses the rewritten question when available",
+        "Calls the knowledge-base search with the active repository and top-k",
+        "May prepend the repository map for project-level questions"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "README.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 56,
+          "end_line": 83
+        },
+        {
+          "file_path": "app/agent/nodes.py",
+          "function_name": "MODULE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 34
+        },
+        {
+          "file_path": "app/agent/nodes.py",
+          "function_name": "MODULE",
+          "parent_symbol": null,
+          "start_line": 30,
+          "end_line": 82
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        },
+        "@3": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        }
+      },
+      "answer": "The agent gets the code‑base evidence in two steps:\n\n1. **Rewrite the user’s question into a self‑contained search query** – the node that does this uses the `QUERY_REWRITE_PROMPT` (see `app/agent/nodes.py` lines 30‑82). The rewritten query is then fed to the retrieval step.\n\n2. **Search the vector store for the most relevant code chunks** – the retrieval node calls the embed‑store helper `search` (imported as `kb_search`) with the rewritten query and the constant `KB_TOP_K = 3` (defined in `app/agent/nodes.py` lines 1‑34).  \n   ```python\n   from app.ingestion.embed_store import search as kb_search, get_repo_map_chunk\n   KB_TOP_K = 3\n   ```  \n   `kb_search` performs a hybrid dense‑plus‑sparse lookup in Qdrant and returns the top‑k matching chunks.  \n\n3. **Add the repository‑map chunk for “project‑level” questions** – when the classifier detects a question that is about the overall repo (e.g., contains any of the `PROJECT_LEVEL_KEYWORDS`), the node also calls `get_repo_map_chunk` to fetch the special “repo‑map” document and includes it together with the three code chunks.\n\n4. **Bound the total context size** – the retrieved chunks (and the optional repo‑map chunk) are passed to `build_context_text` (imported from `app/agent/context_budget.py`) which trims the combined text so it fits the LLM’s context window before the agent generates its answer.\n\nThe overall retrieval flow is described in the README (section *“Retrieve relevant chunks with hybrid dense/sparse search and pass bounded context to the agent.”* – see README.md lines 56‑83). This diagram in the README matches the implementation in `app/agent/graph.py`, where the “Search Qdrant: 3 chunks, plus the repository map for project questions” node is wired to the retrieval functions described above.",
+      "source_count": 3,
+      "invented_sources": []
+    },
+    {
+      "id": "cs-006",
+      "question": "How does the knowledge-base grader decide whether retrieved context is sufficient?",
+      "repo_name": "muralikrishnavayalapalli/codesage",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "knowledge-base grader context sufficiency decision logic",
+      "kb_grade": "good",
+      "error": null,
+      "backup_models": [],
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "app/agent/nodes.py",
+          "symbol": "grade_kb_node"
+        }
+      ],
+      "expected_answer": [
+        "Counts an empty search result as weak without a model call",
+        "Lets the model judge every other result",
+        "Treats an unclear reply as weak"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "app/agent/nodes.py",
+          "function_name": "MODULE",
+          "parent_symbol": null,
+          "start_line": 30,
+          "end_line": 82
+        },
+        {
+          "file_path": "app/agent/graph.py",
+          "function_name": "kb_grade_decision",
+          "parent_symbol": null,
+          "start_line": 12,
+          "end_line": 13
+        },
+        {
+          "file_path": "app/agent/nodes.py",
+          "function_name": "grade_kb_node",
+          "parent_symbol": null,
+          "start_line": 193,
+          "end_line": 206
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 1.0,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 0.3333333333333333,
+          "relevant_retrieved": 1,
+          "relevant_total": 1
+        }
+      },
+      "answer": "The knowledge‑base grader works as follows:\n\n1. **Empty result shortcut** – If the `kb_results` list is empty the node immediately returns a weak grade, because there is nothing to evaluate.  \n   *File: `app/agent/nodes.py`, lines 193‑196*【app/agent/nodes.py:193-196】  \n\n2. **Build a textual context** – When results exist, the node concatenates the retrieved snippets into a single string (`context = build_context_text(state[\"kb_results\"])`).  \n\n3. **Prompt the LLM** – It formats the **GRADE_PROMPT** (defined in the same file, lines 30‑82) with the original question and the built context, then sends this prompt to the language model. The prompt explicitly asks the model to “Reply with ONLY ‘good’ or ‘weak’.”  \n   *File: `app/agent/nodes.py`, lines 197‑199*【app/agent/nodes.py:197-199】  \n\n4. **Interpret the response** – The raw LLM reply is passed to `_read_grade`, which extracts the single word “good” or “weak”.  \n\n5. **Return the grade** – The node records timing metrics and returns `{\"kb_grade\": grade}`.  \n   *File: `app/agent/nodes.py`, lines 200‑206*【app/agent/nodes.py:200-206】  \n\n6. **Decision downstream** – In the graph logic, the final decision is simply “good” if the stored `kb_grade` equals “good”; otherwise it is treated as “weak”.  \n   *File: `app/agent/graph.py`, lines 12‑13*【app/agent/graph.py:12-13】\n\nThus, the grader decides sufficiency by asking the LLM to evaluate the question together with the retrieved code context and to answer with the binary verdict “good” (sufficient) or “weak” (insufficient), falling back to “weak” when no context was retrieved.",
+      "source_count": 9,
+      "invented_sources": []
+    },
+    {
+      "id": "cs-007",
+      "question": "How is the LangGraph workflow assembled and routed?",
+      "repo_name": "muralikrishnavayalapalli/codesage",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "LangGraph workflow assembly routing architecture pipeline overview",
+      "kb_grade": "good",
+      "error": null,
+      "backup_models": [
+        "gemini"
+      ],
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "app/agent/graph.py",
+          "symbol": "build_graph"
+        },
+        {
+          "file_path": "app/agent/graph.py",
+          "symbol": "route_decision"
+        }
+      ],
+      "expected_answer": [
+        "Builds a StateGraph using AgentState",
+        "Routes kb, web, and direct paths",
+        "Uses conditional edges for knowledge-base and web grading"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "app/agent/nodes.py",
+          "function_name": "MODULE",
+          "parent_symbol": null,
+          "start_line": 30,
+          "end_line": 82
+        },
+        {
+          "file_path": "eval/LANGSMITH_EVAL_GUIDE.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 28
+        },
+        {
+          "file_path": "app/agent/graph.py",
+          "function_name": "build_graph",
+          "parent_symbol": null,
+          "start_line": 18,
+          "end_line": 59
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        },
+        "@3": {
+          "recall_at_k": 0.5,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 0.3333333333333333,
+          "relevant_retrieved": 1,
+          "relevant_total": 2
+        }
+      },
+      "answer": "Based on the provided code context, the LangGraph workflow is assembled and routed in `app/agent/graph.py` using `StateGraph` with the `AgentState` schema:\n\n1. **Node Definition**: The graph defines various nodes representing different steps in the workflow (`app/agent/graph.py`, lines 19–29):\n   - `\"router\"` (`router_node`)\n   - `\"rewrite_query\"` (`rewrite_query_node`)\n   - `\"retrieve_kb\"` (`retrieve_kb_node`)\n   - `\"grade_kb\"` (`grade_kb_node`)\n   - `\"generate_kb\"` (`generate_kb_node`)\n   - `\"web_search\"` (`web_search_node`)\n   - `\"grade_web\"` (`grade_web_node`)\n   - `\"generate_web\"` (`generate_web_node`)\n   - `\"fallback\"` (`fallback_node`)\n   - `\"direct\"` (`direct_node`)\n\n2. **Entry Point & Initial Routing**: \n   - The workflow begins at the `\"router\"` node (`app/agent/graph.py`, line 31).\n   - Conditional edges route from the `\"router\"` based on `route_decision` to `\"kb\"`, `\"web\"`, or `\"direct\"` (`app/agent/graph.py`, lines 33–37).\n\n3. **Codebase Pipeline Routing & Edges**:\n   - Standard codebase flow: `\"rewrite_query\"` $\\rightarrow$ `\"retrieve_kb\"` $\\rightarrow$ `\"grade_kb\"` (`app/agent/graph.py`, lines 40–41).\n   - Conditional edges from `\"grade_kb\"` use `kb_grade_decision` to branch to either `\"generate_kb\"` (if `\"good\"`) or `\"fallback\"` (if `\"weak\"`) (`app/agent/graph.py`, lines 42–46).\n\n4. **Web Search Pipeline Routing & Edges**:\n   - Web search flow: `\"web_search\"` $\\rightarrow$ `\"grade_web\"` (`app/agent/graph.py`, line 48).\n   - Conditional edges from `\"grade_web\"` use `web_grade_decision` to branch to either `\"generate_web\"` (if `\"good\"`) or `\"fallback\"` (if `\"weak\"`) (`app/agent/graph.py`, lines 49–53).\n\n5. **Termination**:\n   - `\"generate_kb\"`, `\"generate_web\"`, `\"fallback\"`, and `\"direct\"` all route to `END` (`app/agent/graph.py`, lines 55–58).\n\n6. **Compilation**:\n   - The graph is finalized and compiled using `graph.compile()` (`app/agent/graph.py`, line 60).",
+      "source_count": 9,
+      "invented_sources": [
+        "app/agent/graph.py`, line 60"
+      ]
+    },
+    {
+      "id": "cs-008",
+      "question": "What is the current weather forecast in Hyderabad tomorrow?",
+      "repo_name": "muralikrishnavayalapalli/codesage",
+      "expected_route": "web",
+      "actual_route": "web",
+      "route_correct": true,
+      "rewritten_question": null,
+      "kb_grade": null,
+      "error": null,
+      "backup_models": [],
+      "answerable": false,
+      "expected_items": [],
+      "expected_answer": [],
+      "retrieved_count": 0,
+      "retrieved_items": [],
+      "retrieval_metrics": {},
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    },
+    {
+      "id": "cs-009",
+      "question": "Where does this project send an email when a job is finished?",
+      "repo_name": "muralikrishnavayalapalli/codesage",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "send email when job finished",
+      "kb_grade": "weak",
+      "error": null,
+      "backup_models": [],
+      "answerable": false,
+      "expected_items": [],
+      "expected_answer": [],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "app/api/routes.py",
+          "function_name": "ingest_status",
+          "parent_symbol": null,
+          "start_line": 219,
+          "end_line": 237
+        },
+        {
+          "file_path": "app/persistence/job_store.py",
+          "function_name": "update_job_stage",
+          "parent_symbol": null,
+          "start_line": 103,
+          "end_line": 104
+        },
+        {
+          "file_path": "app/worker.py",
+          "function_name": "process_job",
+          "parent_symbol": null,
+          "start_line": 61,
+          "end_line": 93
+        }
+      ],
+      "retrieval_metrics": {},
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    },
+    {
+      "id": "cs-010",
+      "question": "How does a visitor log in with a password?",
+      "repo_name": "muralikrishnavayalapalli/codesage",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "visitor login password authentication implementation",
+      "kb_grade": "weak",
+      "error": null,
+      "backup_models": [],
+      "answerable": false,
+      "expected_items": [],
+      "expected_answer": [],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "web/README.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 26,
+          "end_line": 37
+        },
+        {
+          "file_path": "eval/retrieval_benchmark.py",
+          "function_name": "MODULE",
+          "parent_symbol": null,
+          "start_line": 162,
+          "end_line": 163
+        },
+        {
+          "file_path": "app/worker.py",
+          "function_name": "MODULE",
+          "parent_symbol": null,
+          "start_line": 153,
+          "end_line": 154
+        }
+      ],
+      "retrieval_metrics": {},
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    },
+    {
+      "id": "cs-011",
+      "question": "Explain how a hash table works",
+      "repo_name": "muralikrishnavayalapalli/codesage",
+      "expected_route": "direct",
+      "actual_route": "direct",
+      "route_correct": true,
+      "rewritten_question": null,
+      "kb_grade": null,
+      "error": null,
+      "backup_models": [],
+      "answerable": false,
+      "expected_items": [],
+      "expected_answer": [],
+      "retrieved_count": 0,
+      "retrieved_items": [],
+      "retrieval_metrics": {},
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    }
+  ]
+}

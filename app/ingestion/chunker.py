@@ -114,10 +114,15 @@ def extract_imports(root_node, source: bytes, lang: str) -> list[str]:
 
 def _get_node_name(node: Node, source: bytes) -> str:
     """Extract symbol name from AST node, parent declarator, or line-based label."""
-    # 1. Direct identifier child
-    for c in node.children:
-        if c.type in ("identifier", "property_identifier", "type_identifier", "constructor"):
-            return source[c.start_byte:c.end_byte].decode("utf-8", errors="ignore").strip()
+    # 1. The grammar marks the name. The first identifier is not always the name:
+    #    in Java it is often the return type, in a lambda it is a parameter.
+    if node.type not in LAMBDA_NODE_TYPES:
+        name = node.child_by_field_name("name")
+        if name is not None:
+            return source[name.start_byte:name.end_byte].decode("utf-8", errors="ignore").strip()
+        for c in node.children:
+            if c.type in ("identifier", "property_identifier", "type_identifier", "constructor"):
+                return source[c.start_byte:c.end_byte].decode("utf-8", errors="ignore").strip()
 
     # 2. Enclosing assignment / declaration for lambdas
     parent = node.parent
@@ -127,7 +132,7 @@ def _get_node_name(node: Node, source: bytes) -> str:
             "field_definition", "public_field_definition", "field_declaration"
         ):
             for c in parent.children:
-                if c.type in ("identifier", "property_identifier"):
+                if c.type in ("identifier", "property_identifier", "private_property_identifier"):
                     return source[c.start_byte:c.end_byte].decode("utf-8", errors="ignore").strip()
                 if c.type == "variable_declarator":
                     for sub in c.children:

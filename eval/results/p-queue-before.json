@@ -1,0 +1,601 @@
+{
+  "metadata": {
+    "generated_at": "2026-12-29T19:16:29.627622+00:00",
+    "repositories": [
+      "sindresorhus/p-queue"
+    ],
+    "git_commit_sha": "87afcd2871d2d86d68e3b183872394921e0c4478",
+    "indexed_commit_sha": {
+      "sindresorhus/p-queue": "7f272ab5ff2254c0dc2537b7977e88ede1cd55e8"
+    },
+    "labels_fit_the_index": true,
+    "dataset_name": "codesage-retrieval-v2",
+    "dataset_version": "2.1.0",
+    "embedding_model": "gemini-embedding-001",
+    "router_model": "openai/gpt-oss-20b",
+    "grader_model": "openai/gpt-oss-120b",
+    "retrieval_top_k": 3,
+    "evaluation_cutoffs": [
+      1,
+      3
+    ]
+  },
+  "summary": {
+    "examples": 9,
+    "errors": 0,
+    "passed": 3,
+    "route_accuracy": 0.8888888888888888,
+    "kb_examples": 7,
+    "right_code_found": 1,
+    "right_code_found_but_graded_weak": 0,
+    "right_code_missing_but_graded_good": 5,
+    "no_answer_questions": 2,
+    "no_answer_refused": 2,
+    "recall@1": 0.07142857142857142,
+    "precision@1": 0.14285714285714285,
+    "mrr@1": 0.14285714285714285,
+    "recall@3": 0.07142857142857142,
+    "precision@3": 0.047619047619047616,
+    "mrr@3": 0.14285714285714285,
+    "answers": 6,
+    "answers_without_source": 0,
+    "answers_with_invented_source": 0
+  },
+  "per_repository": {
+    "sindresorhus/p-queue": {
+      "examples": 9,
+      "errors": 0,
+      "passed": 3,
+      "route_accuracy": 0.8888888888888888,
+      "kb_examples": 7,
+      "right_code_found": 1,
+      "right_code_found_but_graded_weak": 0,
+      "right_code_missing_but_graded_good": 5,
+      "no_answer_questions": 2,
+      "no_answer_refused": 2,
+      "recall@1": 0.07142857142857142,
+      "precision@1": 0.14285714285714285,
+      "mrr@1": 0.14285714285714285,
+      "recall@3": 0.07142857142857142,
+      "precision@3": 0.047619047619047616,
+      "mrr@3": 0.14285714285714285,
+      "answers": 6,
+      "answers_without_source": 0,
+      "answers_with_invented_source": 0
+    }
+  },
+  "results": [
+    {
+      "id": "pq-001",
+      "question": "How does it make sure that not too many tasks run at the same time?",
+      "repo_name": "sindresorhus/p-queue",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "concurrency limit implementation ensuring not too many tasks run at the same time",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "source/index.ts",
+          "symbol": "PQueue.#doesConcurrentAllowAnother"
+        },
+        {
+          "file_path": "source/index.ts",
+          "symbol": "PQueue.#startNextTask"
+        }
+      ],
+      "expected_answer": [
+        "Starts a task only while the number of running tasks is lower than the concurrency limit"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "test/basic.ts",
+          "function_name": "<arrow@L60>",
+          "parent_symbol": null,
+          "start_line": 60,
+          "end_line": 74
+        },
+        {
+          "file_path": "readme.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 55,
+          "end_line": 113
+        },
+        {
+          "file_path": "test/basic.ts",
+          "function_name": "<arrow@L1654>",
+          "parent_symbol": null,
+          "start_line": 1654,
+          "end_line": 1686
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        },
+        "@3": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        }
+      },
+      "answer": "The queue is created with a **`concurrency`** option that defines the maximum number of tasks that may be executing at any moment.  \nWhen a task is added the queue checks the current number of running/pending tasks against that limit and only starts the task if the limit has not been reached; otherwise the task stays queued until a slot is freed.\n\n* The test **“.add() – concurrency: 5”** creates a queue with `concurrency = 5` and, for each of the 100 added tasks, increments a local `running` counter **before** the task body runs. Inside the task it asserts that `running` never exceeds the configured concurrency and that the queue’s own `pending` count also never exceeds it【test/basic.ts:60-74】. This proves that the queue blocks additional tasks once five are already running.\n\n* The **“an active listener cannot exceed the concurrency limit”** test further verifies the guard by listening to the `active` event, adding another task from inside that listener, and then tracking a `live` counter that is incremented when a task starts and decremented when it finishes. After the whole run it asserts that the highest observed `live` value (`maxLive`) is `1` even though a listener tried to start a second task while the first was still active【test/basic.ts:1654-1686】. This shows that the queue’s internal start‑check prevents a new task from being launched while the concurrency slot is already occupied.\n\n* The README explicitly documents the option: **`concurrency`** is “The maximum number of tasks that run at the same time. Must be an integer or `Infinity`”【readme.md:55-113】. The queue’s implementation (not shown) uses this value to gate task execution.\n\nTogether, these pieces demonstrate that the library enforces the concurrency limit by:\n\n1. Storing the configured limit (`concurrency`).  \n2. Keeping a count of currently running/pending tasks.  \n3. Starting a new task only when that count is **≤ `concurrency`**, otherwise queuing it until a running task finishes and frees a slot.  \n\nThe tests and documentation confirm that this mechanism guarantees that “not too many tasks run at the same time.”",
+      "source_count": 3,
+      "invented_sources": []
+    },
+    {
+      "id": "pq-002",
+      "question": "Where is a new task put in the line when it is more important than the others?",
+      "repo_name": "sindresorhus/p-queue",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "p-queue priority enqueue higher priority task insertion point in queue",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "source/priority-queue.ts",
+          "symbol": "PriorityQueue.enqueue"
+        },
+        {
+          "file_path": "source/lower-bound.ts",
+          "symbol": "lowerBound"
+        }
+      ],
+      "expected_answer": [
+        "Before the tasks with a lower priority, the place is found with a binary search",
+        "Tasks with the same priority keep their order"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "source/priority-queue.ts",
+          "function_name": "PriorityQueue.enqueue",
+          "parent_symbol": "PriorityQueue",
+          "start_line": 58,
+          "end_line": 90
+        },
+        {
+          "file_path": "test/priority-queue.ts",
+          "function_name": "<arrow@L216>",
+          "parent_symbol": null,
+          "start_line": 216,
+          "end_line": 249
+        },
+        {
+          "file_path": "test/priority-queue.ts",
+          "function_name": "<arrow@L37>",
+          "parent_symbol": null,
+          "start_line": 37,
+          "end_line": 57
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.5,
+          "precision_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 2
+        },
+        "@3": {
+          "recall_at_k": 0.5,
+          "precision_at_k": 0.3333333333333333,
+          "reciprocal_rank": 1.0,
+          "relevant_retrieved": 1,
+          "relevant_total": 2
+        }
+      },
+      "answer": "The `enqueue` method first checks the priority of the new element against the priority of the current tail:\n\n```ts\nif (this.#queue.at(-1)!.priority! >= priority) {\n    // Same‑priority and lower‑priority items belong after the current tail.\n    this.#queue.push(element);\n    return;\n}\n```\n\nIf the new task’s priority is **greater** than the tail’s priority (i.e., it is more important than the others), this `if` test fails. The method then performs a binary insertion:\n\n```ts\n// Binary insertion must run on the live sorted range only.\nthis.#compact();\nconst index = lowerBound(\n    this.#queue,\n    element,\n    (a, b) => a!.priority === b!.priority ? 0 : b!.priority! - a!.priority!\n);\nthis.#queue.splice(index, 0, element);\n```\n\n`lowerBound` returns the position where the element should be placed to keep the queue sorted in **descending** priority order, and `splice` inserts the new task at that index.\n\n**Therefore, when a new task is more important (higher priority) than the existing tasks, it is inserted into the queue at the index returned by `lowerBound`, i.e., before all lower‑priority items.**  \n\n*Source:* `source/priority-queue.ts` lines 58‑90 (the `if` check and the binary‑insertion block).",
+      "source_count": 1,
+      "invented_sources": []
+    },
+    {
+      "id": "pq-003",
+      "question": "How can I wait until everything is finished?",
+      "repo_name": "sindresorhus/p-queue",
+      "expected_route": "kb",
+      "actual_route": "direct",
+      "route_correct": false,
+      "rewritten_question": null,
+      "kb_grade": null,
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "source/index.ts",
+          "symbol": "PQueue.onIdle"
+        }
+      ],
+      "expected_answer": [
+        "Await onIdle()",
+        "It resolves when no task is running and no task is waiting"
+      ],
+      "retrieved_count": 0,
+      "retrieved_items": [],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        }
+      },
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    },
+    {
+      "id": "pq-004",
+      "question": "What happens to the waiting tasks when I empty the queue?",
+      "repo_name": "sindresorhus/p-queue",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "p-queue clear() cancelAll() pending tasks behavior when queue is emptied",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "source/index.ts",
+          "symbol": "PQueue.clear"
+        }
+      ],
+      "expected_answer": [
+        "They are removed and never run",
+        "Their promises reject with an AbortError, and running tasks continue"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "test/basic.ts",
+          "function_name": "<arrow@L725>",
+          "parent_symbol": null,
+          "start_line": 725,
+          "end_line": 742
+        },
+        {
+          "file_path": "readme.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 637,
+          "end_line": 696
+        },
+        {
+          "file_path": "test/basic.ts",
+          "function_name": "<arrow@L903>",
+          "parent_symbol": null,
+          "start_line": 903,
+          "end_line": 940
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        }
+      },
+      "answer": "When you call **`queue.clear()`** the queue is emptied of all *waiting* (queued) tasks:\n\n* The queued items are removed from the internal list, so `queue.size` drops to 0 while any task that is already running stays untouched (`queue.pending` is unchanged)【test/basic.ts:725-L735】.  \n\n* The removed tasks are **rejected** with an `AbortError`. The rejection message is *“The queue was cleared”* for a single removed task and a generic `AbortError` for a batch added with `addAll`【test/basic.ts:903-L917】.  \n\n* Because the tasks are rejected, their callbacks never execute (`didRemovedTaskRun` remains `false`) and no `error` events are emitted for them【test/basic.ts:928-L938】.  \n\n* The running task continues to completion and its result is still emitted normally【test/basic.ts:931-L934】.\n\nSo, emptying the queue discards all waiting tasks, rejects their promises with an `AbortError`, and leaves any currently‑running task to finish unaffected.",
+      "source_count": 4,
+      "invented_sources": []
+    },
+    {
+      "id": "pq-005",
+      "question": "What happens if one task takes too long?",
+      "repo_name": "sindresorhus/p-queue",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "long-running task behavior in p-queue, how does it affect concurrency and other queued tasks?",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "source/index.ts",
+          "symbol": "PQueue.#add"
+        }
+      ],
+      "expected_answer": [
+        "When the timeout is reached, the promise rejects with a TimeoutError",
+        "The queue then continues with the next task"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "readme.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 871,
+          "end_line": 919
+        },
+        {
+          "file_path": "readme.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 955,
+          "end_line": 1011
+        },
+        {
+          "file_path": "test/strict.ts",
+          "function_name": "<arrow@L453>",
+          "parent_symbol": null,
+          "start_line": 453,
+          "end_line": 480
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        },
+        "@3": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 1
+        }
+      },
+      "answer": "If a task runs for a long time it can **block the queue**:\n\n* The queue’s concurrency slots are taken by the running task, so no other queued work can start.  \n* When all slots are occupied the queue appears “stuck” – `queue.isSaturated` becomes `true` and the queue will not schedule new tasks until the long‑running one finishes 【readme.md:871-879】.  \n\nThe library does **not** automatically cancel such a task. You have to give the task a timeout or an abort signal so that it can be rejected and the slot released 【readme.md:889-894】.  \n\nIn **strict mode** the start‑time sliding‑window constraint is still enforced even if a task’s execution exceeds the interval. The test in `test/strict.ts` adds four tasks that each delay 150 ms while the interval is only 100 ms; all four tasks start, but the start times still respect the interval‑cap of 2 tasks per 100 ms 【test/strict.ts:453-470】. This shows that a long‑running task does not break the rate‑limit logic, but it does keep its concurrency slot occupied until it finishes.  \n\nSo, when a task takes too long:\n\n1. It occupies a concurrency slot, potentially saturating the queue.  \n2. No new tasks can run until it finishes (or is aborted).  \n3. You can avoid a permanent block by configuring `timeout` or using an `AbortSignal` to reject the task after a reasonable period. 【readme.md:889-894】.",
+      "source_count": 4,
+      "invented_sources": []
+    },
+    {
+      "id": "pq-006",
+      "question": "How do I stop the queue for a while and continue later?",
+      "repo_name": "sindresorhus/p-queue",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "pause resume queue p-queue library stop queue for a while continue later",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "source/index.ts",
+          "symbol": "PQueue.pause"
+        },
+        {
+          "file_path": "source/index.ts",
+          "symbol": "PQueue.start"
+        }
+      ],
+      "expected_answer": [
+        "pause() stops starting new tasks, and running tasks continue",
+        "start() continues with the waiting tasks"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "test/basic.ts",
+          "function_name": "<arrow@L1159>",
+          "parent_symbol": null,
+          "start_line": 1159,
+          "end_line": 1190
+        },
+        {
+          "file_path": "readme.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 320,
+          "end_line": 366
+        },
+        {
+          "file_path": "test/basic.ts",
+          "function_name": "<arrow@L1492>",
+          "parent_symbol": null,
+          "start_line": 1492,
+          "end_line": 1535
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        },
+        "@3": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        }
+      },
+      "answer": "You can temporarily stop a **PQueue** by calling its **`.pause()`** method and later let it continue by calling **`.start()`**.\n\n* In the test suite the queue is paused, a bunch of tasks are added, and the queue stays idle (`pending === 0`). When `queue.start()` is called the waiting tasks begin to run again, the size drops and `pending` rises, and `isPaused` becomes `false`【test/basic.ts:1159‑1190】.  \n* The README shows the same pattern in a real‑world example: an `error` listener pauses the queue, and later the code can call `queue.start()` to resume processing【readme.md:320‑366】.\n\nSo the steps are:\n\n```js\n// create the queue\nconst queue = new PQueue({concurrency: 2});\n\n// Stop processing any further tasks\nqueue.pause();          // queue.isPaused === true\n\n// …add tasks, clear, etc. while the queue is paused…\n\n// Resume processing\nqueue.start();          // queue.isPaused === false\n```\n\nWhile paused, tasks that are already running continue, but no new waiting tasks are started. When `start()` is called the queue picks up where it left off. This is the built‑in way to “stop the queue for a while and continue later.”",
+      "source_count": 2,
+      "invented_sources": []
+    },
+    {
+      "id": "pq-007",
+      "question": "How is the empty space at the front of the list cleaned up after many tasks were taken out?",
+      "repo_name": "sindresorhus/p-queue",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "p-queue internal array cleanup after many tasks removed",
+      "kb_grade": "good",
+      "error": null,
+      "answerable": true,
+      "expected_items": [
+        {
+          "file_path": "source/priority-queue.ts",
+          "symbol": "PriorityQueue.#removeFirst"
+        },
+        {
+          "file_path": "source/priority-queue.ts",
+          "symbol": "PriorityQueue.#compact"
+        }
+      ],
+      "expected_answer": [
+        "A position marks the first live item",
+        "The used part is cut off when it is big enough, or when the list is empty"
+      ],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "source/index.ts",
+          "function_name": "PQueue.#cleanupStrictTicks",
+          "parent_symbol": "PQueue",
+          "start_line": 327,
+          "end_line": 349
+        },
+        {
+          "file_path": "readme.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 908,
+          "end_line": 962
+        },
+        {
+          "file_path": "test/priority-queue.ts",
+          "function_name": "<arrow@L328>",
+          "parent_symbol": null,
+          "start_line": 328,
+          "end_line": 349
+        }
+      ],
+      "retrieval_metrics": {
+        "@1": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        },
+        "@3": {
+          "recall_at_k": 0.0,
+          "precision_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "relevant_retrieved": 0,
+          "relevant_total": 2
+        }
+      },
+      "answer": "The queue does not shift every element each time a task finishes.  \nInstead it keeps a **start‑index pointer** (`#strictTicksStartIndex`) that marks where the valid data begins in the internal `#strictTicks` array.  \n\n1. **Advance the pointer** – While the oldest tick is still older than the current interval, the pointer is incremented (`this.#strictTicksStartIndex++`). This effectively “removes” the expired entries without moving any other elements.【source/index.ts:327-337】\n\n2. **Compact when the front becomes too large** – After the pointer has moved far enough (more than 100 entries *and* more than half of the array is wasted, or when the pointer has reached the end of the array), the method slices the array from the current start index and resets the pointer to 0. This discards the empty space at the front in one operation.【source/index.ts:339-349】\n\nThus, the empty space at the front of the list is cleaned up by first advancing a start‑index cursor and later, when the cursor is sufficiently far forward, copying the remaining slice into a new array and resetting the cursor, eliminating the unused leading slots.",
+      "source_count": 2,
+      "invented_sources": []
+    },
+    {
+      "id": "pq-008",
+      "question": "How are waiting tasks saved to disk, so that they survive a restart?",
+      "repo_name": "sindresorhus/p-queue",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "waiting tasks saved to disk persist waiting tasks survive restart",
+      "kb_grade": "weak",
+      "error": null,
+      "answerable": false,
+      "expected_items": [],
+      "expected_answer": [],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "test/advanced.ts",
+          "function_name": "<arrow@L1288>",
+          "parent_symbol": null,
+          "start_line": 1288,
+          "end_line": 1308
+        },
+        {
+          "file_path": "readme.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 360,
+          "end_line": 418
+        },
+        {
+          "file_path": "source/options.ts",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 79,
+          "end_line": 112
+        }
+      ],
+      "retrieval_metrics": {},
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    },
+    {
+      "id": "pq-009",
+      "question": "Where does it connect to Redis?",
+      "repo_name": "sindresorhus/p-queue",
+      "expected_route": "kb",
+      "actual_route": "kb",
+      "route_correct": true,
+      "rewritten_question": "p-queue connect to Redis",
+      "kb_grade": "weak",
+      "error": null,
+      "answerable": false,
+      "expected_items": [],
+      "expected_answer": [],
+      "retrieved_count": 3,
+      "retrieved_items": [
+        {
+          "file_path": "readme.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 1,
+          "end_line": 57
+        },
+        {
+          "file_path": "readme.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 908,
+          "end_line": 962
+        },
+        {
+          "file_path": "readme.md",
+          "function_name": "FILE",
+          "parent_symbol": null,
+          "start_line": 55,
+          "end_line": 113
+        }
+      ],
+      "retrieval_metrics": {},
+      "answer": null,
+      "source_count": 0,
+      "invented_sources": []
+    }
+  ]
+}

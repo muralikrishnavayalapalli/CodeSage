@@ -1,16 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, GitBranch, LoaderCircle, OctagonX, TriangleAlert } from "lucide-react";
-import { Button, CardHeader, Surface } from "@/components/ui/primitives";
-import { toRepositoryUrl } from "@/lib/github-url";
-import { errorCode, errorMessage, formatDuration, jobProblem } from "@/lib/messages";
+import { Check, LoaderCircle, OctagonX, TriangleAlert } from "lucide-react";
+import { Button, Surface } from "@/components/ui/primitives";
+import { formatDuration, jobProblem } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 import { saveJob, useSavedJob, type SavedJob } from "@/lib/saved-job";
 import {
-  useGetConfigQuery,
   useGetIngestionStatusQuery,
-  useStartIngestionMutation,
   type IngestStatus,
 } from "@/lib/services/codesageApi";
 
@@ -55,14 +52,14 @@ function JobProgress({ job, onComplete }: { job: SavedJob; onComplete: () => voi
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="atlas-mono min-w-0 break-all text-sm text-[var(--foreground)]">{job.repo_name}</p>
+        <p className="min-w-0 break-all text-lg font-semibold text-[var(--foreground)]">{job.repo_name}</p>
         <Button onClick={() => saveJob(null)} className="h-9">
-          {isFinished ? "Close" : "Add another project"}
+          {isFinished ? "Close" : "Hide"}
         </Button>
       </div>
 
       {!failed && (
-        <ol className="mt-4 grid grid-cols-3 gap-2" aria-label="Progress">
+        <ol className="mt-6 grid grid-cols-3 gap-2" aria-label="Progress">
           {STEPS.map((label, index) => (
             <li
               key={label}
@@ -99,8 +96,8 @@ function JobProgress({ job, onComplete }: { job: SavedJob; onComplete: () => voi
         ) : status.status === "done" ? (
           <p>
             Ready
-            {status.chunks_stored !== null && `, ${status.chunks_stored.toLocaleString()} pieces of code`}. Select
-            the project and open the chat.
+            {status.chunks_stored !== null && `, ${status.chunks_stored.toLocaleString()} pieces of code`}. You
+            can ask questions about it now.
           </p>
         ) : null}
       </div>
@@ -151,89 +148,22 @@ function JobProgress({ job, onComplete }: { job: SavedJob; onComplete: () => voi
   );
 }
 
-export function RepositoryOnboarding({ onComplete }: { onComplete: () => void }) {
-  const [repoUrl, setRepoUrl] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
+/** The server can only be asked about one known job, so this shows the last one of this browser. */
+export function JobQueue({ onComplete }: { onComplete: () => void }) {
   const job = useSavedJob();
-  const { data: config } = useGetConfigQuery();
-  const [startIngestion, { isLoading: starting }] = useStartIngestionMutation();
-
-  async function submit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
-    if (starting) return;
-    const url = toRepositoryUrl(repoUrl);
-    if (!url) {
-      setProblem("Enter a GitHub project, for example https://github.com/pallets/itsdangerous");
-      return;
-    }
-    setProblem(null);
-    try {
-      const accepted = await startIngestion({ repo_url: url }).unwrap();
-      saveJob({ job_id: accepted.job_id, repo_name: accepted.repo_name });
-      setRepoUrl("");
-    } catch (error) {
-      const code = errorCode(error);
-      setProblem(
-        code === "INVALID_REQUEST" || (error as { status?: unknown }).status === 400
-          ? "The server did not accept this project. Check the address."
-          : errorMessage(error),
-      );
-    }
-  }
-
   return (
-    <Surface as="section" aria-labelledby="add-repository-heading" id="add-project" className="min-w-0 scroll-mt-6">
-      <CardHeader
-        icon={GitBranch}
-        id="add-repository-heading"
-        title="Add a project"
-        text="CodeSage reads the code once, then you can ask"
-      />
-      <div className="px-5 py-5 sm:px-6">
-
-      {job ? (
-        <JobProgress key={job.job_id} job={job} onComplete={onComplete} />
-      ) : config?.ingestion === false ? (
-        <p className="text-sm leading-relaxed text-[var(--muted-strong)]">
-          Adding projects is switched off in this demo. You can ask questions about the projects that are already indexed.
-        </p>
-      ) : (
-        <form onSubmit={submit} noValidate>
-          <label htmlFor="github-repository-url" className="mb-2 block text-sm font-medium text-[var(--muted-strong)]">
-            Address of a public GitHub project
-          </label>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              id="github-repository-url"
-              type="text"
-              inputMode="url"
-              autoComplete="url"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="https://github.com/owner/repository"
-              value={repoUrl}
-              onChange={(event) => {
-                setRepoUrl(event.target.value);
-                setProblem(null);
-              }}
-              aria-invalid={Boolean(problem)}
-              aria-describedby={problem ? "repository-url-error" : undefined}
-              disabled={starting}
-              className="h-11 w-full min-w-0 shrink-0 rounded-[var(--radius-md)] border border-[var(--control)] bg-[var(--surface-raised)] px-3 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] sm:flex-1 sm:text-sm"
-            />
-            <Button type="submit" disabled={starting} className="h-11 px-5">
-              {starting && <LoaderCircle aria-hidden="true" size={14} className="animate-spin motion-reduce:animate-none" />}
-              Add project
-            </Button>
-          </div>
-          {problem && (
-            <p id="repository-url-error" role="alert" className="mt-2 text-sm text-[var(--destructive)]">
-              {problem}
-            </p>
-          )}
-        </form>
-      )}
-      </div>
-    </Surface>
+    <section aria-labelledby="queue-heading">
+      <h2 id="queue-heading" className="atlas-display text-xl text-[var(--foreground)]">
+        Being added
+      </h2>
+      <p className="mt-1 text-sm text-[var(--muted)]">The last project that you added in this browser</p>
+      <Surface className="mt-5 px-4 py-6 sm:px-6">
+        {job ? (
+          <JobProgress key={job.job_id} job={job} onComplete={onComplete} />
+        ) : (
+          <p className="py-2 leading-relaxed text-[var(--muted-strong)]">Nothing is waiting.</p>
+        )}
+      </Surface>
+    </section>
   );
 }

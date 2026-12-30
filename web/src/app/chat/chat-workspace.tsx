@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode, ReactElement } from "react";
 import ReactMarkdown from "react-markdown";
@@ -25,9 +26,8 @@ import {
   type ChatResponse,
   type ChatSource,
 } from "@/lib/services/codesageApi";
-import { Button, IconTile } from "@/components/ui/primitives";
+import { Button, IconTile, buttonClass } from "@/components/ui/primitives";
 import { examples } from "@/lib/example-questions";
-import { selectDraft, setDraft } from "@/lib/features/composer/composerSlice";
 import { cn } from "@/lib/utils";
 import { errorMessage, isSwitchedOff, isTemporary } from "@/lib/messages";
 
@@ -188,8 +188,7 @@ export function ChatWorkspace({
   const [chat] = useChatMutation();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const draft = useAppSelector(selectDraft);
-  const [input, setInput] = useState(draft); // an example question from the overview
+  const [input, setInput] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
   const loading = pending !== null;
@@ -207,9 +206,6 @@ export function ChatWorkspace({
   }, []);
 
   useEffect(() => () => requestRef.current?.abort(), []);
-  useEffect(() => {
-    if (draft) dispatch(setDraft("")); // use it only once
-  }, [dispatch, draft]);
 
   useEffect(() => {
     const currentRepository = activeRepository?.repo_name ?? null;
@@ -399,8 +395,13 @@ export function ChatWorkspace({
                         ? errorMessage(loadError)
                         : repositories.length > 0
                           ? "Your questions are always about one project."
-                          : "Add one on the overview page. You can ask questions as soon as its code has been read."}
+                          : "You can ask questions as soon as the code of a project has been read."}
                   </p>
+                  {!repositoryLoading && !loadError && repositories.length === 0 && (
+                    <Link href="/dashboard" className={buttonClass("quiet", "mt-5 h-11 w-fit")}>
+                      Go to the dashboard
+                    </Link>
+                  )}
                 </>
               )}
             </div>

@@ -1,5 +1,3 @@
-import { Gauge } from "lucide-react";
-import { CardHeader, Surface } from "@/components/ui/primitives";
 import type { DashboardResource, LatencyMetric } from "./dashboard-types";
 
 const steps: Record<string, string> = {
@@ -25,25 +23,25 @@ function formatTime(milliseconds: number): string {
 
 export function MetricsSection({
   result,
-  loading,
 }: {
   result: DashboardResource<LatencyMetric[]> | null;
-  loading: boolean;
 }) {
   const longest = Math.max(1, ...(result?.status === "success" ? result.data.map((metric) => metric.p50_ms) : []));
 
   return (
-    <Surface as="section" id="response-times" aria-labelledby="response-times-heading" className="min-w-0 scroll-mt-6">
-      <CardHeader icon={Gauge} id="response-times-heading" title="Response times" text="Since the server last started" />
-      <div className="px-5 py-5 sm:px-6">
-      {loading || !result ? (
+    <section aria-labelledby="response-times-heading">
+      <h2 id="response-times-heading" className="atlas-display text-xl text-[var(--foreground)]">
+        Response times
+      </h2>
+      <p className="mb-4 mt-1 text-sm text-[var(--muted)]">How long each step took since the server last started</p>
+      {!result ? (
         <p className="text-sm text-[var(--muted)]" aria-live="polite">Loading the times.</p>
       ) : result.status === "error" ? (
         <p className="text-sm text-[var(--muted-strong)]">The times could not be loaded.</p>
       ) : result.data.length === 0 ? (
         <p className="text-sm text-[var(--muted-strong)]">No question has been asked yet.</p>
       ) : (
-        <div className="-mt-2 overflow-x-auto">
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="text-[var(--muted)]">
@@ -76,7 +74,6 @@ export function MetricsSection({
           </table>
         </div>
       )}
-      </div>
-    </Surface>
+    </section>
   );
 }

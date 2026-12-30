@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BackendStatus } from "./backend-status";
 import { MetricsSection } from "./metrics-section";
-import { RepositorySection } from "./repository-section";
+import { ProjectList } from "./project-list";
 import type { LatencyMetric, Repository } from "./dashboard-types";
 
 describe("Dashboard components", () => {
@@ -20,24 +20,18 @@ describe("Dashboard components", () => {
     ];
 
     render(
-      <RepositorySection
+      <ProjectList
         result={{ status: "success", data: repositories }}
-        loading={false}
-        selected="owner/repo-a"
         onSelect={onSelect}
       />,
     );
 
-    expect(
-      screen.getByRole("heading", { name: "Projects" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("owner/repo-a")).toBeInTheDocument();
-    expect(screen.getByText("42 pieces of code")).toBeInTheDocument();
-
-
-    expect(screen.getByRole("radio", { name: /repo-a/ })).toBeChecked();
-    fireEvent.click(screen.getByRole("radio", { name: /repo-b/ }));
-    expect(onSelect).toHaveBeenCalledWith("owner/repo-b");
+    const row = screen.getByText("owner/repo-b").closest("li") as HTMLElement;
+    expect(row).toHaveTextContent("18 pieces of code");
+    const link = within(row).getByRole("link");
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("owner/repo-b");
   });
 
   it("renders latency samples with formatted percentile values", () => {
@@ -54,7 +48,6 @@ describe("Dashboard components", () => {
     render(
       <MetricsSection
         result={{ status: "success", data: metrics }}
-        loading={false}
       />,
     );
 

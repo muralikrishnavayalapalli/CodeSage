@@ -5,7 +5,7 @@ import ChatPage from "@/app/chat/page";
 import { saveJob } from "@/lib/saved-job";
 import { makeStore } from "@/lib/store";
 import { fakeApi, type Call } from "@/test/fake-api";
-import { ApplicationShell } from "./application-shell";
+import DashboardPage from "@/app/dashboard/page";
 
 type Reply = { status?: number; body: unknown };
 const REPOS = [{ repo_name: "owner/first", points: 1200 }];
@@ -25,7 +25,7 @@ afterEach(() => { cleanup(); saveJob(null); vi.restoreAllMocks(); vi.unstubAllGl
 
 describe("Sidebar", () => {
   it("closes and opens with its button and remembers the choice", async () => {
-    await open(<ApplicationShell />);
+    await open(<DashboardPage />);
     fireEvent.click(screen.getByRole("button", { name: "Close sidebar" }));
     expect(state()).toBe("closed");
     expect(window.localStorage.getItem("codesage-sidebar")).toBe("closed");
@@ -36,7 +36,7 @@ describe("Sidebar", () => {
   });
 
   it("listens to Ctrl+B and Cmd+B, but not to other keys with B", async () => {
-    await open(<ApplicationShell />);
+    await open(<DashboardPage />);
     ctrlB();
     expect(state()).toBe("closed");
     fireEvent.keyDown(window, { key: "b", metaKey: true });
@@ -47,22 +47,22 @@ describe("Sidebar", () => {
   });
 
   it("keeps the names of all links when it is closed", async () => {
-    await open(<ApplicationShell />);
+    await open(<DashboardPage />);
     ctrlB();
-    for (const name of ["Overview", "Chat"]) {
+    for (const name of ["Home", "Chat", "Dashboard"]) {
       expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name })).toBeInTheDocument();
     }
   });
 
   it("still works when the browser does not allow saving", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
-    await open(<ApplicationShell />);
+    await open(<DashboardPage />);
     ctrlB();
     expect(state()).toBe("closed");
   });
 
   it("is a drawer on phones: it takes the focus, closes with Escape and gives the focus back", async () => {
-    await open(<ApplicationShell />);
+    await open(<DashboardPage />);
     const menu = screen.getByRole("button", { name: "Menu" });
     menu.focus();
     fireEvent.click(menu);
@@ -93,7 +93,7 @@ describe("Guard for patches 16 to 19: the sidebar does not disturb the page", ()
 
   it("keeps the job and does not ask for its status more often", async () => {
     saveJob({ job_id: "abc", repo_name: "owner/new" });
-    const calls = await open(<ApplicationShell />, (path) =>
+    const calls = await open(<DashboardPage />, (path) =>
       path === "ingest/abc"
         ? { body: { job_id: "abc", repo_name: "owner/new", status: "queued", stage: "queued", chunks_stored: null, error: null, elapsed_s: 5 } }
         : undefined);
@@ -111,37 +111,10 @@ describe("Switched off", () => {
   const off = (code: string) => (path: string): Reply =>
     path === "config" ? { body: { ingestion: false } } : { status: 503, body: { error: code } };
 
-  it.each(OFF)("shows one notice and no control that can't work (%s)", async (code, notice) => {
-    await open(<ApplicationShell />, off(code));
-    expect(screen.getAllByText(notice)).toHaveLength(1);
-    expect(screen.getAllByRole("alert")).toHaveLength(1);
-    expect(screen.queryByRole("link", { name: "Open chat" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open chat" })).toBeDisabled();
-    const examples = screen.getByRole("list", { name: "Example questions" });
-    expect(within(examples).queryAllByRole("link")).toHaveLength(0);
-    for (const example of within(examples).getAllByRole("button")) expect(example).toBeDisabled();
-    for (const name of ["Add a project", "Projects", "Response times"]) {
-      expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
-      expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
-    }
-  });
-
-  it.each(OFF)("says it once in the chat, too (%s)", async (code, notice) => {
+  it.each(OFF)("says it once in the chat and disables it (%s)", async (code, notice) => {
     await open(<ChatPage />, off(code));
     expect(screen.getAllByText(notice)).toHaveLength(1);
     expect(screen.getByLabelText("Question")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Submit question" })).toBeDisabled();
-  });
-
-  it("also works when it is switched off while the page is open, and comes back with Refresh", async () => {
-    let on = true;
-    await open(<ApplicationShell />, (path) => (on ? undefined : off("BFF_DISABLED")(path)));
-    expect(screen.getByRole("link", { name: "Open chat" })).toBeInTheDocument();
-    on = false;
-    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Open chat" })).toBeDisabled());
-    on = true;
-    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Open chat" })).toBeInTheDocument());
   });
 });

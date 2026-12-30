@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { ApplicationShell } from "@/components/shell/application-shell";
+import { useAppState } from "@/lib/use-app-state";
 import { findReferences } from "@/lib/source-references";
 import type { ChatSource } from "@/lib/services/codesageApi";
 import { ChatWorkspace } from "./chat-workspace";
@@ -53,8 +54,10 @@ export default function ChatPage() {
     setLatest(answer && source ? { answer, source } : null);
   }, []);
 
+  const { connection } = useAppState();
+
   return (
-    <ApplicationShell activeSection="chat" inspectorContent={<Sources latest={latest} />}>
+    <ApplicationShell activeSection="chat" connection={connection} inspectorContent={<Sources latest={latest} />}>
       {({ onOpenNavigation, onOpenInspector }) => (
         <ChatWorkspace
           onAssistantAnswer={handleAssistantAnswer}

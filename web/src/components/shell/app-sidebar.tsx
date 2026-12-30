@@ -3,8 +3,7 @@
 import Link from "next/link";
 import {
   Code2,
-  Database,
-  Gauge,
+  House,
   LayoutDashboard,
   MessageSquare,
   PanelLeftClose,
@@ -19,13 +18,12 @@ import { toggleSidebar, useSidebar } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 import { ThemeControl } from "./theme-control";
 
-export type WorkspaceSection = "overview" | "chat";
+export type WorkspaceSection = "chat" | "dashboard";
 
 const navigation: { label: string; href: string; icon: LucideIcon; section?: WorkspaceSection }[] = [
-  { label: "Overview", href: "/", icon: LayoutDashboard, section: "overview" },
+  { label: "Home", href: "/", icon: House },
   { label: "Chat", href: "/chat", icon: MessageSquare, section: "chat" },
-  { label: "Projects", href: "/#projects", icon: Database },
-  { label: "Response times", href: "/#response-times", icon: Gauge },
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, section: "dashboard" },
 ];
 
 /** In the closed sidebar, a name becomes a small tooltip beside its icon. Screen readers always get it. */
@@ -35,19 +33,15 @@ const TOOLTIP =
 export function AppSidebar({
   activeSection,
   connection,
-  off,
   onClose,
   drawer = false,
 }: {
   activeSection: WorkspaceSection;
   connection: ConnectionState;
-  /** The app is switched off, so the overview has no projects or times to link to. */
-  off: boolean;
   onClose?: () => void;
   drawer?: boolean;
 }) {
   const state = useSidebar();
-  const links = navigation.filter(({ section }) => section || !off);
   const toggleLabel = state === "open" ? "Close sidebar" : "Open sidebar";
   const ToggleIcon = state === "open" ? PanelLeftClose : PanelLeftOpen;
 
@@ -69,7 +63,7 @@ export function AppSidebar({
       >
         <Link
           href="/"
-          aria-label="CodeSage"
+          aria-label="CodeSage, home"
           onClick={onClose}
           className="flex items-center gap-2.5 rounded-[var(--radius-sm)] py-1"
         >
@@ -92,7 +86,7 @@ export function AppSidebar({
       </div>
 
       <nav aria-label="Main" className={cn("mt-7 grid gap-1", !drawer && "sidebar-closed:mt-5")}>
-        {links.map(({ label, href, icon: Icon, section }) => {
+        {navigation.map(({ label, href, icon: Icon, section }) => {
           const active = section === activeSection;
           return (
             <Link

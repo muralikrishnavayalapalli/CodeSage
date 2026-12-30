@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 type Variant = "primary" | "quiet";
@@ -68,33 +68,5 @@ export function IconTile({ icon: Icon, className }: { icon: LucideIcon; classNam
     >
       <Icon size={18} strokeWidth={2} />
     </span>
-  );
-}
-
-/** Every card starts the same way, so that all titles and lines are on one grid. */
-export function CardHeader({
-  icon,
-  title,
-  text,
-  id,
-  action,
-}: {
-  icon: LucideIcon;
-  title: string;
-  text: string;
-  id: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex items-center gap-3.5 border-b border-[var(--border)] px-5 py-4 sm:px-6">
-      <IconTile icon={icon} />
-      <div className="min-w-0 flex-1">
-        <h2 id={id} className="atlas-display text-lg leading-tight text-[var(--foreground)]">
-          {title}
-        </h2>
-        <p className="mt-0.5 text-sm leading-snug text-[var(--muted)]">{text}</p>
-      </div>
-      {action}
-    </div>
   );
 }

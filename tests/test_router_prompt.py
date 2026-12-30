@@ -28,6 +28,12 @@ def test_prompt_makes_the_repository_the_default(route):
     assert "o/shop" in prompt and "Can a guest cancel an order?" in prompt
 
 
+def test_prompt_explains_that_it_means_the_project(route):
+    """Without this line, questions such as "Where does it ...?" were answered without any search."""
+    route("kb")
+    assert 'Words such as "it", "this", "here" or "I" point to this project.' in route.sent[0]
+
+
 @pytest.mark.parametrize("reply, expected", [("web", "web"), ("Direct\n", "direct"), ("maybe kb?", "kb")])
 def test_other_routes_still_work(route, reply, expected):
     assert route(reply) == expected

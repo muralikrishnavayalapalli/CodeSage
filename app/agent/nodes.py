@@ -20,7 +20,8 @@ PROJECT_LEVEL_KEYWORDS = [
 ]
 ROUTER_PROMPT = """You are a query classifier for a Codebase RAG system.
 Active Repository: {repo_name}
-The user has this repository open. A question is about it, unless it clearly is not.
+The user has this repository open. A question is about this repository, unless it clearly is not.
+Words such as "it", "this", "here" or "I" point to this project. A name of another product in the question does not change that.
 Classify the user's question into EXACTLY ONE category. Reply with ONLY the category word, nothing else.
 Categories:
 - kb: The default. Any question that could be about what this project does, its rules, data, errors, usage or setup, even if it does not mention code or the project. Also use it if the project may not have the feature.

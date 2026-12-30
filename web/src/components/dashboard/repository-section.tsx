@@ -1,20 +1,20 @@
-import { ArrowUpRight, Database, FolderGit2, RefreshCw } from "lucide-react";
+import { Database, FolderGit2, RefreshCw } from "lucide-react";
 import type { DashboardResource, Repository } from "./dashboard-types";
 import { Button, SectionHeading, Surface } from "@/components/ui/primitives";
 
 function failureMessage(code: string): string {
   if (code === "BFF_DISABLED") {
-    return "Repository data is unavailable because server-side BFF access is disabled.";
+    return "This demo is switched off at the moment.";
   }
   if (code === "UPSTREAM_NOT_CONFIGURED") {
-    return "Configure the backend URL and API key on the server to load repositories.";
+    return "The website is not connected to its server yet.";
   }
   if (
     code === "UPSTREAM_UNAVAILABLE" ||
     code === "UPSTREAM_TIMEOUT" ||
     code === "BFF_UNAVAILABLE"
   ) {
-    return "The backend could not be reached. Check the FastAPI service and try again.";
+    return "The server does not answer. It may be asleep and needs about a minute to start.";
   }
   return "Repository data could not be loaded from the backend.";
 }
@@ -22,10 +22,12 @@ function failureMessage(code: string): string {
 export function RepositorySection({
   result,
   loading,
+  refreshing = loading,
   onRefresh,
 }: {
   result: DashboardResource<Repository[]> | null;
   loading: boolean;
+  refreshing?: boolean;
   onRefresh: () => void;
 }) {
   return (
@@ -44,14 +46,14 @@ export function RepositorySection({
         <div className="flex items-center gap-2">
           <Button
             onClick={onRefresh}
-            disabled={loading}
+            disabled={refreshing}
             aria-label="Refresh repositories"
             className="h-9 px-2.5"
           >
             <RefreshCw
               aria-hidden="true"
               size={13}
-              className={loading ? "animate-spin" : ""}
+              className={refreshing ? "animate-spin motion-reduce:animate-none" : ""}
             />
             <span className="sr-only">Refresh repositories</span>
           </Button>
@@ -89,8 +91,7 @@ export function RepositorySection({
               No repositories indexed
             </p>
             <p className="mt-1 max-w-xs text-xs leading-relaxed text-[var(--muted)]">
-              Indexed GitHub codebases will appear here when backend access and
-              ingestion are enabled.
+              A project appears here as soon as its indexing is ready.
             </p>
           </div>
         ) : (
@@ -108,13 +109,8 @@ export function RepositorySection({
                     {repository.repo_name}
                   </span>
                 </div>
-                <span className="flex shrink-0 items-center gap-1 text-[11px] text-[var(--muted)]">
-                  {repository.points.toLocaleString()} stored points
-                  <ArrowUpRight
-                    aria-hidden="true"
-                    size={13}
-                    className="text-[var(--muted)]"
-                  />
+                <span className="flex shrink-0 items-center gap-1 text-xs text-[var(--muted)]">
+                  {repository.points.toLocaleString()} code chunks
                 </span>
               </li>
             ))}

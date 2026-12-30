@@ -210,7 +210,7 @@ export function RepositoryOnboarding({ onComplete }: { onComplete: () => void })
               aria-invalid={Boolean(problem)}
               aria-describedby={problem ? "repository-url-error" : undefined}
               disabled={starting}
-              className="h-11 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] sm:text-sm"
+              className="h-11 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--control)] bg-[var(--surface-raised)] px-3 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] sm:text-sm"
             />
             <Button type="submit" disabled={starting} className="h-11">
               {starting ? (

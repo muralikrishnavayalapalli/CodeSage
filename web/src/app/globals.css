@@ -11,6 +11,7 @@
   --muted-strong: #c4cbc5;
   --border: rgb(240 242 239 / 9%);
   --border-strong: rgb(240 242 239 / 16%);
+  --control: #6d776f;
   --primary: #83b99a;
   --primary-strong: #b4dcc1;
   --primary-soft: rgb(131 185 154 / 12%);
@@ -36,7 +37,7 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --background: #ffffff;
+  --background: #f1f4f0;
   --foreground: #1c211e;
   --surface: #ffffff;
   --surface-raised: #f7f8f6;
@@ -45,10 +46,11 @@
   --muted-strong: #424a44;
   --border: rgb(28 33 30 / 11%);
   --border-strong: rgb(28 33 30 / 18%);
+  --control: #7f8881;
   --primary: #246b48;
   --primary-strong: #165234;
   --primary-soft: rgb(36 107 72 / 9%);
-  --evidence: #946d25;
+  --evidence: #83601f;
   --evidence-soft: rgb(148 109 37 / 10%);
   --warning: #9a5c3d;
   --warning-soft: rgb(154 92 61 / 10%);
@@ -80,12 +82,15 @@ body {
   color: var(--foreground);
 }
 
-button,
-a,
-input,
-textarea,
-select {
-  font: inherit;
+/* In the base layer, so that size classes such as text-sm still win. */
+@layer base {
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 }
 
 button {
@@ -98,12 +103,13 @@ button {
 }
 
 .atlas-shell {
-  background:
-    linear-gradient(var(--border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border) 1px, transparent 1px),
-    var(--background);
-  background-size: 32px 32px;
-  background-position: -1px -1px;
+  background: var(--background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 .atlas-display {
@@ -115,6 +121,7 @@ button {
   font-family: "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
 }
 
+.chat-markdown pre code { font-family: var(--font-mono); font-size: .84rem; line-height: 1.6; }
 .chat-markdown > :first-child { margin-top: 0; }
 .chat-markdown > :last-child { margin-bottom: 0; }
 .chat-markdown h1, .chat-markdown h2, .chat-markdown h3 { color: var(--foreground); font-family: Georgia, "Times New Roman", serif; font-weight: 600; letter-spacing: -0.02em; }

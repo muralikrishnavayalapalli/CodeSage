@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { FileSearch, X } from "lucide-react";
 import { AppSidebar, type WorkspaceSection } from "./app-sidebar";
 import { DashboardOverview } from "@/components/dashboard/dashboard-overview";
@@ -19,38 +19,23 @@ import type {
   Repository,
 } from "@/components/dashboard/dashboard-types";
 import { Button } from "@/components/ui/primitives";
+import { errorCode } from "@/lib/messages";
 
 type WorkspaceControls = {
   onOpenNavigation: () => void;
   onOpenInspector: () => void;
 };
 
-function deriveConnection(
-  repositories: DashboardResource<Repository[]> | null,
-  metrics: DashboardResource<LatencyMetric[]> | null,
-  loading: boolean,
-): ConnectionState {
-  if (loading && !repositories && !metrics) return "checking";
-  const resources = [repositories, metrics];
-  const codes = resources.flatMap((resource) =>
-    resource?.status === "error" ? [resource.code] : [],
-  );
+const UNREACHABLE = ["UPSTREAM_UNAVAILABLE", "UPSTREAM_TIMEOUT"];
+const WAKE_UP_INTERVAL_MS = 10_000;
+const WAKE_UP_TRIES = 12;
 
+function deriveConnection(codes: string[], ready: boolean): ConnectionState {
   if (codes.includes("BFF_DISABLED")) return "disabled";
-  if (
-    codes.some((code) =>
-      ["UPSTREAM_UNAVAILABLE", "UPSTREAM_TIMEOUT", "BFF_UNAVAILABLE"].includes(
-        code,
-      ),
-    )
-  ) {
-    return "unavailable";
-  }
   if (codes.includes("UPSTREAM_NOT_CONFIGURED")) return "not-configured";
+  if (codes.some((code) => UNREACHABLE.includes(code))) return "unavailable";
   if (codes.length > 0) return "degraded";
-  return resources.every((resource) => resource !== null)
-    ? "connected"
-    : "checking";
+  return ready ? "connected" : "checking";
 }
 
 export function ApplicationShell({
@@ -73,19 +58,20 @@ export function ApplicationShell({
     repositoryQuery.data
       ? { status: "success", data: repositoryQuery.data }
       : repositoryQuery.isError
-        ? { status: "error", code: "UPSTREAM_REQUEST_FAILED", httpStatus: 0 }
+        ? { status: "error", code: errorCode(repositoryQuery.error), httpStatus: 0 }
         : null;
 
   const metricsResource: DashboardResource<LatencyMetric[]> | null =
     metricsQuery.data
       ? { status: "success", data: metricsQuery.data.latency }
       : metricsQuery.isError
-        ? { status: "error", code: "UPSTREAM_REQUEST_FAILED", httpStatus: 0 }
+        ? { status: "error", code: errorCode(metricsQuery.error), httpStatus: 0 }
         : null;
 
   const loading =
     repositoryQuery.isLoading ||
     (activeSection === "overview" && metricsQuery.isLoading);
+  const refreshing = repositoryQuery.isFetching || metricsQuery.isFetching;
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
@@ -112,11 +98,23 @@ export function ApplicationShell({
   const onOpenNavigation = () => setNavigationOpen(true);
   const onOpenInspector = () => setInspectorOpen(true);
 
+  // A query keeps its old data after an error, so ask the queries and not the data.
   const connection = deriveConnection(
-    repositoriesResource,
-    metricsResource,
-    loading,
+    [repositoryQuery, metricsQuery].flatMap((query) => (query.isError ? [errorCode(query.error)] : [])),
+    repositoryQuery.isSuccess && (activeSection === "chat" || metricsQuery.isSuccess),
   );
+
+  // The free server sleeps when nobody visits. Try again until it is awake.
+  const wakeUpTries = useRef(0);
+  useEffect(() => {
+    if (connection === "connected") wakeUpTries.current = 0;
+    if (connection !== "unavailable" || refreshing || wakeUpTries.current >= WAKE_UP_TRIES) return;
+    const timer = setTimeout(() => {
+      wakeUpTries.current += 1;
+      refresh();
+    }, WAKE_UP_INTERVAL_MS);
+    return () => clearTimeout(timer);
+  }, [connection, refresh, refreshing]);
 
   const sidebar = (
     <AppSidebar
@@ -143,6 +141,7 @@ export function ApplicationShell({
                 repositories={repositoriesResource}
                 metrics={metricsResource}
                 loading={loading}
+                refreshing={refreshing}
                 connection={connection}
                 onRefresh={refresh}
                 onOpenNavigation={onOpenNavigation}
@@ -228,7 +227,7 @@ function InspectorContent({
     <>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
             {activeSection === "chat" ? "Codebase context" : "Context"}
           </p>
           <h2 className="atlas-display mt-2 text-base font-semibold text-[var(--foreground)]">
@@ -242,14 +241,14 @@ function InspectorContent({
 
       {activeRepository ? (
         <div className="mt-5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-raised)] p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
             Active repository
           </p>
           <p className="atlas-mono mt-2 break-all text-xs font-medium text-[var(--foreground)]">
             {activeRepository.repo_name}
           </p>
           <p className="mt-2 text-xs text-[var(--muted)]">
-            {activeRepository.points.toLocaleString()} indexed points
+            {activeRepository.points.toLocaleString()} code chunks
           </p>
         </div>
       ) : (

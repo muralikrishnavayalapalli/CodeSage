@@ -4,17 +4,17 @@ import { SectionHeading, Surface } from "@/components/ui/primitives";
 
 function failureMessage(code: string): string {
   if (code === "BFF_DISABLED") {
-    return "Metrics are unavailable because server-side BFF access is disabled.";
+    return "This demo is switched off at the moment.";
   }
   if (code === "UPSTREAM_NOT_CONFIGURED") {
-    return "Configure the backend URL and API key on the server to load metrics.";
+    return "The website is not connected to its server yet.";
   }
   if (
     code === "UPSTREAM_UNAVAILABLE" ||
     code === "UPSTREAM_TIMEOUT" ||
     code === "BFF_UNAVAILABLE"
   ) {
-    return "The backend could not be reached. Check the FastAPI service and try again.";
+    return "The server does not answer. It may be asleep and needs about a minute to start.";
   }
   return "Metrics could not be loaded from the backend.";
 }
@@ -86,7 +86,7 @@ export function MetricsSection({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[430px] text-left">
               <thead>
-                <tr className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                <tr className="text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
                   <th scope="col" className="pb-3 font-medium">
                     Stage
                   </th>

@@ -141,14 +141,14 @@ function AssistantAnswer({ content }: { content: string }) {
             return (
               <div className="my-4 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#151a17] text-[#e6ece6]">
                 <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
-                  <span className="atlas-mono text-[10px] uppercase tracking-[0.14em] text-[#a6b7aa]">
+                  <span className="atlas-mono text-[11px] uppercase tracking-[0.14em] text-[#a6b7aa]">
                     {language}
                   </span>
 
                   <CopyButton
                     text={codeText}
                     label="Copy code"
-                    className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[10px] text-[#c9d5cc] transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
+                    className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-[#c9d5cc] transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
                   >
                     Copy
                   </CopyButton>
@@ -316,9 +316,9 @@ export function ChatWorkspace({
   const loadError = repositories.length === 0 ? repositoriesQuery.error : undefined;
 
   return (
-    <main className="flex min-h-screen min-w-0 flex-1 flex-col">
-      <div className="mx-auto flex h-screen max-h-screen w-full max-w-[1180px] min-w-0 flex-col px-4 py-5 sm:px-6 lg:px-10 lg:py-7">
-        <header className="flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <main className="flex min-w-0 flex-1 flex-col">
+      <div className="mx-auto flex h-dvh w-full max-w-[1180px] min-w-0 flex-col px-4 py-5 sm:px-6 lg:px-10 lg:py-7">
+        <header className="flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <div className="flex shrink-0 gap-1 xl:hidden">
               <Button
@@ -337,13 +337,13 @@ export function ChatWorkspace({
               </Button>
             </div>
             <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--primary)]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--primary)]">
               Code intelligence workspace
             </p>
             <h1 className="atlas-display mt-2 text-2xl font-semibold tracking-tight text-[var(--foreground)] sm:text-3xl">
               Chat with your codebase
             </h1>
-            <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+            <p className="mt-1.5 hidden text-sm leading-relaxed text-[var(--muted)] sm:block">
               Ask questions. Trace execution. Understand unfamiliar code.
             </p>
             </div>
@@ -352,7 +352,7 @@ export function ChatWorkspace({
           <div className="w-full sm:max-w-[270px]">
             <label
               htmlFor="repository-select"
-              className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--muted)]"
+              className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.15em] text-[var(--muted)]"
             >
               Repository context
             </label>
@@ -368,16 +368,16 @@ export function ChatWorkspace({
                 else dispatch(clearRepository());
               }}
               disabled={repositoryLoading || repositories.length === 0}
-              className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--foreground)] outline-none transition-[border-color,box-shadow] focus:border-[var(--border-strong)] focus:ring-1 focus:ring-[var(--primary-soft)] disabled:opacity-60"
+              className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--control)] bg-[var(--surface)] px-3 text-base text-[var(--foreground)] disabled:opacity-60 sm:text-sm"
             >
               <option value="">Select a repository</option>
               {repositories.map((repository) => (
                 <option key={repository.repo_name} value={repository.repo_name}>
-                  {repository.repo_name} · {repository.points.toLocaleString()} points
+                  {repository.repo_name} · {repository.points.toLocaleString()} chunks
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[10px] text-[var(--muted)]">
+            <p className="sr-only">
               {activeRepository
                 ? "Active: " + activeRepository.repo_name
                 : "No repository selected"}
@@ -465,13 +465,13 @@ export function ChatWorkspace({
                       }
                     >
                       <div className="mb-2 flex items-center justify-between gap-3">
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--muted)]">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[var(--muted)]">
                           {message.role === "user" ? "You" : "CodeSage"}
                         </span>
                         {message.role === "assistant" && (
                           <div className="flex items-center gap-2">
                             {message.source && (
-                              <span className="rounded-full border border-[var(--primary)]/20 bg-[var(--primary-soft)] px-2 py-1 text-[9px] font-medium text-[var(--primary-strong)]">
+                              <span className="rounded-full border border-[var(--primary)]/20 bg-[var(--primary-soft)] px-2 py-1 text-[11px] font-medium text-[var(--primary-strong)]">
                                 Source · {sourceLabels[message.source]}
                               </span>
                             )}
@@ -532,13 +532,13 @@ export function ChatWorkspace({
 
           <div className="shrink-0 border-t border-[var(--border)] bg-[var(--background)] pb-1 pt-4">
             {error && (
-              <div role="alert" className="mx-auto mb-3 flex max-w-3xl items-start gap-2 rounded-lg border border-[var(--warning)] bg-[var(--warning-soft)] px-3 py-2.5 text-xs text-[var(--foreground)]">
+              <div role="alert" className="mx-auto mb-3 flex max-w-3xl items-start gap-2 rounded-lg border border-[var(--warning)] bg-[var(--warning-soft)] px-3.5 py-3 text-sm text-[var(--foreground)]">
                 <span className="min-w-0 flex-1">{error}</span>
                 <button
                   type="button"
                   onClick={() => setError(null)}
                   aria-label="Dismiss error"
-                  className="shrink-0 text-[var(--muted)] hover:text-[var(--foreground)]"
+                  className="-m-2 shrink-0 p-2 text-base leading-none text-[var(--muted-strong)] hover:text-[var(--foreground)]"
                 >
                   ×
                 </button>
@@ -547,7 +547,7 @@ export function ChatWorkspace({
 
             <form
               onSubmit={submitForm}
-              className="mx-auto max-w-[780px] rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-2 shadow-[0_8px_30px_var(--shadow)] transition-[border-color,box-shadow] focus-within:border-[var(--border-strong)] focus-within:shadow-[0_10px_34px_var(--shadow)]"
+              className="mx-auto max-w-[780px] rounded-2xl border border-[var(--control)] bg-[var(--surface)] p-2 shadow-[0_8px_30px_var(--shadow)] transition-[border-color,box-shadow] focus-within:border-[var(--focus)] focus-within:ring-2 focus-within:ring-[var(--focus)]"
             >
               <textarea
                 id="question-input"
@@ -559,10 +559,10 @@ export function ChatWorkspace({
                 disabled={!activeRepository || loading}
                 maxLength={MAX_QUESTION_CHARS}
                 rows={2}
-                className="max-h-40 min-h-16 w-full resize-y border-0 bg-transparent px-3 py-2 text-sm leading-6 text-[var(--foreground)] outline-none placeholder:text-[var(--muted)] disabled:cursor-not-allowed disabled:opacity-60 focus:border-[var(--border-strong)] focus:ring-1 focus:ring-[var(--primary-soft)]"
+                className="max-h-40 min-h-16 w-full resize-y border-0 bg-transparent px-3 py-2 text-base leading-6 text-[var(--foreground)] outline-none placeholder:text-[var(--muted)] disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
               />
               <div className="flex items-center justify-between gap-3 px-2 pb-1">
-                <span className="text-[10px] text-[var(--muted)]">
+                <span className="text-[11px] text-[var(--muted)]">
                   Enter to send · Shift + Enter for a new line
                 </span>
                 <Button
@@ -580,7 +580,7 @@ export function ChatWorkspace({
                 </Button>
               </div>
             </form>
-            <p className="mx-auto mt-2 max-w-3xl text-center text-[9px] text-[var(--muted)]">
+            <p className="mx-auto mt-2 max-w-3xl text-center text-[11px] text-[var(--muted)]">
               Answers are generated from the selected repository and may need verification against source code.
             </p>
           </div>

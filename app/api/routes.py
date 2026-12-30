@@ -1,3 +1,4 @@
+import logging
 import os
 import sys
 import time
@@ -19,8 +20,11 @@ from app.api.security import require_api_key
 from app.ingestion.clone import get_repo_name
 from app.ingestion.embed_store import client as qdrant_client, list_ingested_repos
 from app.agent.graph import agent_graph
+from app.agent.llm_client import ProvidersUnavailable
 from app import metrics
 from app.persistence import job_store
+
+log = logging.getLogger("codesage.api")
 
 
 @asynccontextmanager
@@ -81,6 +85,7 @@ class IngestJobStatus(BaseModel):
     elapsed_s: float = 0.0
     error: str | None = None
     attempts: int = 0
+    max_attempts: int = 3
 
 class RepoResponse(BaseModel):
     repo_name: str
@@ -110,6 +115,16 @@ class DebugChatResponse(BaseModel):
 
 
 
+def _chat_failure(exc: Exception) -> HTTPException:
+    """Tell the website the reason as a fixed code. Details stay in the log."""
+    log.error("Chat failed: %s", type(exc).__name__, exc_info=exc)
+    if getattr(exc, "code", None) == 429:
+        return HTTPException(429, "EMBEDDING_DAILY_LIMIT" if "PerDay" in str(exc) else "EMBEDDING_MINUTE_LIMIT")
+    if isinstance(exc, ProvidersUnavailable):
+        return HTTPException(503, "LLM_BUSY")
+    return HTTPException(500, "CHAT_FAILED")
+
+
 @app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):
     t0 = time.perf_counter()
@@ -126,7 +141,7 @@ def chat(req: ChatRequest):
         # `chat_total` an honest picture of what users actually waited for.
         metrics.record("chat_total", time.perf_counter()- t0)
         metrics.record("chat_error", time.perf_counter()- t0)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _chat_failure(e) from e
 
 
 @app.post("/chat/debug", response_model=DebugChatResponse)
@@ -146,7 +161,7 @@ def chat_debug(req: ChatRequest):
     except Exception as e:
         metrics.record("chat_total", time.perf_counter()- t0)
         metrics.record("chat_error", time.perf_counter()- t0)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _chat_failure(e) from e
 
 def _derive_repo_name(repo_url: str) -> str:
     """Name a repo exactly the way ingest_repo will store it in point payloads.
@@ -234,6 +249,7 @@ def ingest_status(job_id: str):
         elapsed_s=elapsed_s,
         error=job["error"],
         attempts=job.get("attempts", 0),
+        max_attempts=job.get("max_attempts", 3),
     )
 
 @app.get("/metrics")

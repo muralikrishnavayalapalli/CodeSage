@@ -16,6 +16,10 @@ class RateLimitError(Exception):
     pass
 
 
+class ProvidersUnavailable(RuntimeError):
+    """No provider could answer."""
+
+
 RATE_LIMIT_RETRY_BACKOFF = 25  # seconds; free-tier TPM windows reset within 60s
 
 
@@ -173,7 +177,7 @@ class LLMClient:
                 print(f"[llm_client] {name} still rate-limited after backoff, giving up")
             except requests.RequestException as e:  # HTTP errors, timeouts, lost connections
                 print(f"[llm_client] {name} failed: {_describe(e)}, giving up")
-        raise RuntimeError("All LLM providers failed or rate-limited")
+        raise ProvidersUnavailable("All LLM providers failed or rate-limited")
 
 
 llm_client = LLMClient()

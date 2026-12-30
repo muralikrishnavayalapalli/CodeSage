@@ -405,6 +405,22 @@ describe("upstream contract mapping", () => {
     expect(responseBody).not.toContain("upstream details");
   });
 
+  it("forwards only the known reasons of an upstream error", async () => {
+    enableBff(true);
+    const route = await loadRoute("repos");
+    const request = new Request("http://localhost/api/codesage/repos");
+
+    upstreamFetch.mockResolvedValueOnce(
+      Response.json({ detail: "EMBEDDING_DAILY_LIMIT" }, { status: 429 }),
+    );
+    expect(await (await route.GET!(request)).json()).toEqual({ error: "EMBEDDING_DAILY_LIMIT" });
+
+    upstreamFetch.mockResolvedValueOnce(
+      Response.json({ detail: "psycopg: password wrong" }, { status: 500 }),
+    );
+    expect(await (await route.GET!(request)).json()).toEqual({ error: "UPSTREAM_REQUEST_FAILED" });
+  });
+
   it("maps network failures to a safe 502 response", async () => {
     enableBff(true);
     const route = await loadRoute("repos");

@@ -16,7 +16,8 @@ import {
   X,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
-import { clearRepository, selectRepository } from "@/lib/features/repository/repositorySlice";
+import { ProjectSelect } from "@/components/chat/project-select";
+import { selectRepository } from "@/lib/features/repository/repositorySlice";
 import { selectActiveRepository, selectRepositories } from "@/lib/features/repository/repositorySelectors";
 import {
   useChatMutation,
@@ -318,9 +319,9 @@ export function ChatWorkspace({
   return (
     <main className="min-w-0">
       <div className="mx-auto flex h-dvh w-full max-w-[960px] min-w-0 flex-col px-4 pt-4 sm:px-8 xl:pt-7">
-        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-[var(--border-strong)] pb-4">
+        <header className="relative flex items-center justify-between gap-x-6 gap-y-3 border-b border-[var(--border-strong)] pb-4">
           <div className="flex items-center gap-2">
-            <Button onClick={onOpenNavigation} aria-label="Open menu" className="size-10 px-0 xl:hidden">
+            <Button onClick={onOpenNavigation} aria-label="Open menu" className="size-11 px-0 xl:hidden">
               <Menu size={16} aria-hidden="true" />
             </Button>
             <div>
@@ -328,29 +329,15 @@ export function ChatWorkspace({
               <p className="mt-0.5 hidden text-sm text-[var(--muted)] sm:block">Ask in your own words, one project at a time</p>
             </div>
           </div>
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-[380px]">
-            <label htmlFor="repository-select" className="sr-only text-sm text-[var(--muted-strong)] sm:not-sr-only">
-              Project
-            </label>
-            <select
-              id="repository-select"
-              data-testid="repository-select"
-              value={activeRepository?.repo_name ?? ""}
-              onChange={(event) => {
-                const name = event.target.value;
-                dispatch(name ? selectRepository(name) : clearRepository());
-              }}
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-[420px]">
+            <ProjectSelect
+              projects={repositories.map(({ repo_name: name }) => name)}
+              selected={activeRepository?.repo_name ?? null}
+              onSelect={(name) => dispatch(selectRepository(name))}
               disabled={off || repositoryLoading || repositories.length === 0}
-              className="h-10 w-full min-w-0 rounded-[var(--radius-md)] border border-[var(--control)] bg-[var(--surface)] px-2.5 text-base text-[var(--foreground)] disabled:opacity-60 sm:text-sm"
-            >
-              <option value="">Choose a project</option>
-              {repositories.map((repository) => (
-                <option key={repository.repo_name} value={repository.repo_name}>
-                  {repository.repo_name}
-                </option>
-              ))}
-            </select>
-            <Button onClick={onOpenInspector} aria-label="Show sources" className="size-10 shrink-0 px-0 xl:hidden">
+              placeholder={repositoryLoading ? "Loading" : repositories.length === 0 ? "No project" : "Choose a project"}
+            />
+            <Button onClick={onOpenInspector} aria-label="Show sources" className="size-11 shrink-0 px-0 xl:hidden">
               <FileSearch size={16} aria-hidden="true" />
             </Button>
           </div>

@@ -47,6 +47,7 @@
   --code-title: #8fd6e8;
   --scrim: rgb(6 8 11 / 66%);
   --shadow: 0 1px 2px rgb(4 6 9 / 45%);
+  --shadow-pop: 0 12px 32px rgb(4 6 9 / 55%);
   --radius-sm: 0.375rem;
   --radius-md: 0.625rem;
   --radius-lg: 0.875rem;
@@ -94,6 +95,7 @@
   --code-title: #0a6272;
   --scrim: rgb(23 27 34 / 40%);
   --shadow: 0 1px 2px rgb(23 27 34 / 5%);
+  --shadow-pop: 0 12px 32px rgb(23 27 34 / 14%);
 }
 
 html[data-sidebar="closed"] {
@@ -156,6 +158,11 @@ button {
   font-weight: 700;
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .atlas-mono {

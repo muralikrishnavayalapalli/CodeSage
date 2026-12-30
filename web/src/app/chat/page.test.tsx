@@ -1,4 +1,5 @@
-﻿import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+﻿import { chooseProject } from "@/test/choose-project";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import ChatPage from "./page";
 import { makeStore } from "@/lib/store";
@@ -145,25 +146,24 @@ describe("ChatPage", () => {
     it("automatically selects the first indexed repository on direct entry", async () => {
       await renderChatPage({ initialActiveRepository: null });
       const select = screen.getByTestId("repository-select");
-      await waitFor(() => expect(select).toHaveValue("owner/repo-a"));
-      expect(screen.getByLabelText("Project")).toHaveValue("owner/repo-a");
+      await waitFor(() => expect(select).toHaveTextContent("owner/repo-a"));
     });
 
     it("allows switching the active repository and enables input", async () => {
       await renderChatPage({ initialActiveRepository: null });
       const select = screen.getByTestId("repository-select");
-      await waitFor(() => expect(select).toHaveValue("owner/repo-a"));
-      fireEvent.change(select, { target: { value: "owner/repo-b" } });
+      await waitFor(() => expect(select).toHaveTextContent("owner/repo-a"));
+      chooseProject("owner/repo-b");
       const textarea = screen.getByPlaceholderText(/ask a question/i);
       fireEvent.change(textarea, { target: { value: "some question" } });
       const submitBtn = screen.getByRole("button", { name: /submit/i });
       expect(submitBtn).not.toBeDisabled();
-      expect(screen.getByLabelText("Project")).toHaveValue("owner/repo-b");
+      expect(screen.getByTestId("repository-select")).toHaveTextContent("owner/repo-b");
     });
 
     it("keeps chat disabled when no repositories are indexed", async () => {
       await renderChatPage({ initialRepositories: [], initialActiveRepository: null });
-      expect(screen.getByTestId("repository-select")).toHaveValue("");
+      expect(screen.getByTestId("repository-select")).toBeDisabled();
       expect(screen.getByPlaceholderText(/ask a question/i)).toBeDisabled();
     });
   });

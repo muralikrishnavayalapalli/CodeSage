@@ -45,8 +45,8 @@ describe("Overview", () => {
     fireEvent.click(screen.getByRole("radio", { name: /owner\/second/ }));
     cleanup();
     await open(<ChatPage />);
-    expect(screen.getAllByText(/owner\/second/)).toHaveLength(1);
-    expect(screen.getByLabelText("Project")).toHaveValue("owner/second");
+    expect(document.body.textContent?.split("owner/second")).toHaveLength(2);
+    expect(screen.getByTestId("repository-select")).toHaveTextContent("owner/second");
   });
 
   it("loads the projects again with Refresh", async () => {

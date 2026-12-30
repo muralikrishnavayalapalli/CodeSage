@@ -13,6 +13,7 @@ With --answers it needs one more request.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import re
 import subprocess
@@ -21,7 +22,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from app.agent import llm_client as llm_client_module
 from app.agent.graph import agent_graph
+from app.agent.llm_client import llm_client
 from app.agent.nodes import KB_TOP_K
 from app.config import settings
 from app.ingestion.embed_store import _get_manifest_point
@@ -85,6 +88,30 @@ def indexed_commit(repo_name: str) -> str | None:
     return manifest.get("commit_sha")
 
 
+@contextlib.contextmanager
+def _note_backup_models():
+    """Collect the providers that answered instead of Groq."""
+    used: list[str] = []
+    originals = {name: getattr(llm_client, f"_call_{name}") for name in ("openrouter", "gemini")}
+
+    def noted(name, call):
+        def run(*args, **kwargs):
+            answer = call(*args, **kwargs)
+            if name not in used:
+                used.append(name)
+            return answer
+
+        return run
+
+    try:
+        for name, call in originals.items():
+            setattr(llm_client, f"_call_{name}", noted(name, call))
+        yield used
+    finally:
+        for name, call in originals.items():
+            setattr(llm_client, f"_call_{name}", call)
+
+
 def _run_question(question: str, repo_name: str, answers: bool) -> dict[str, Any]:
     """Run the graph up to the grade, or up to the answer, and return the collected state."""
     state: dict[str, Any] = {}
@@ -140,6 +167,7 @@ def summarize(rows: list[dict[str, Any]], ks: tuple[int, ...]) -> dict[str, Any]
         "examples": len(rows),
         "errors": len(rows) - len(done),
         "passed": sum(verdict(row) == "Pass" for row in done),
+        "questions_with_backup_model": sum(bool(row.get("backup_models")) for row in rows),
         "route_accuracy": sum(row["route_correct"] for row in done) / len(done) if done else 0.0,
         "kb_examples": len(kb_rows),
         "right_code_found": len(found),
@@ -183,9 +211,10 @@ def run_benchmark(
             time.sleep(pause)  # free plans limit the tokens per minute
         repo_name = example["repo_name"]
         print(f"[{example['id']}] {example['question']}")
-        error = None
+        error, backup = None, []
         try:
-            output = _run_question(example["question"], repo_name, answers)
+            with _note_backup_models() as backup:
+                output = _run_question(example["question"], repo_name, answers)
         except Exception as exc:  # one busy provider must not lose the other results
             output, error = {}, type(exc).__name__
             print(f"    failed: {error}")
@@ -210,6 +239,7 @@ def run_benchmark(
             "rewritten_question": output.get("rewritten_question"),
             "kb_grade": output.get("kb_grade"),
             "error": error,
+            "backup_models": list(backup),
             "answerable": example.get("answerable"),
             "expected_items": example["relevant_items"],
             "expected_answer": example.get("required_answer_points") or [],

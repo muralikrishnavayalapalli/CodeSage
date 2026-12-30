@@ -74,6 +74,13 @@ def render_report(report: dict[str, Any]) -> str:
     ]
     if any(row["error"] for row in rows):
         lines += ["**This run is not complete. Some questions had an error, so do not quote the result.**", ""]
+    backup = sum(bool(row.get("backup_models")) for row in rows)
+    if backup:
+        lines += [
+            f"**{backup} of {len(rows)} questions used a backup model, because Groq was not available. "
+            "Do not compare this run with a run that used only the models above.**",
+            "",
+        ]
     if not meta["labels_fit_the_index"]:
         lines += ["**The index has another commit than the dataset. The expected answers may not fit.**", ""]
     lines += [
@@ -111,6 +118,8 @@ def render_report(report: dict[str, Any]) -> str:
             f"- **Code found:** {found or 'none'}",
             f"- **Model answer:** {first}".rstrip(),
         ]
+        if row.get("backup_models"):
+            lines.insert(-1, f"- **Backup model:** {', '.join(row['backup_models'])}")
         if quoted:
             lines += ["", *quoted]
         if row["invented_sources"]:

@@ -92,6 +92,8 @@ For a cutoff K:
 - **answers_without_source** = answers that name no file and line.
 - **answers_with_invented_source** = answers that name a file and line that the
   model never received. This does not prove that the other answers are correct.
+- **questions_with_backup_model** = questions where Groq was not available and
+  another model answered. Compare two runs only if this number is 0 in both.
 - **MRR** = reciprocal rank of the first relevant retrieved item. The
   implementation reports per-example reciprocal rank; the benchmark summary
   averages those values.

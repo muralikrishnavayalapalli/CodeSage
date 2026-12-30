@@ -1,16 +1,14 @@
 "use client";
 
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { isWideScreen } from "@/lib/use-wide-screen";
 
-type Side = "left" | "right" | "center";
+type Side = "left" | "bottom" | "center";
 const places: Record<Side, string> = {
   left: "mr-auto max-w-[85vw]",
-  right: "ml-auto max-w-[85vw]",
+  bottom: "mt-auto w-full",
   center: "m-auto max-h-full w-full max-w-[40rem] overflow-y-auto p-4 sm:p-14",
 };
-
-/** From this width on, the sidebar and the sources stand beside the page (xl in Tailwind). */
-export const WIDE_SCREEN_PX = 1280;
 
 export function Drawer({
   children,
@@ -21,7 +19,6 @@ export function Drawer({
   children: ReactNode;
   onClose: () => void;
   label: string;
-  /** Center is a dialog and stays open on wide screens. */
   side?: Side;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -38,7 +35,7 @@ export function Drawer({
     document.body.style.overflow = "hidden"; // the page behind must not scroll
 
     const closeIfWide = () => {
-      if (side !== "center" && window.innerWidth >= WIDE_SCREEN_PX) close.current();
+      if (side === "left" && isWideScreen()) close.current();
     };
     window.addEventListener("resize", closeIfWide);
     return () => {

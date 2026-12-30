@@ -114,10 +114,10 @@ describe("Dashboard", () => {
 describe("Dashboard and chat", () => {
   it("name the chosen project only once in the chat and show the side panel only there", async () => {
     await openPage(<DashboardPage />);
-    expect(screen.queryByRole("complementary", { name: "Sources" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show sources" })).not.toBeInTheDocument();
     cleanup();
     await openPage(<ChatPage />);
-    expect(screen.getByRole("complementary", { name: "Sources" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show sources" })).toBeInTheDocument();
     expect(document.body.textContent?.split("owner/first")).toHaveLength(2);
   });
 
